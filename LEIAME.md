@@ -141,6 +141,23 @@ Correspondência completa dos nomes: [`docs/API_PT_EN.md`](https://github.com/fc
 - [`examples/tutorial_colab.ipynb`](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/examples/tutorial_colab.ipynb) — tutorial guiado, pronto para o Colab, com um exemplo executável para cada função ([English](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/examples/tutorial_colab_en.ipynb), com a API em inglês).
 - [`examples/formulas_agrometeorologia.ipynb`](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/examples/formulas_agrometeorologia.ipynb) — notebook original de desenvolvimento, com a dedução teórica de cada fórmula.
 
+## Como citar
+
+Se usar o `agrometeorologiapy` em pesquisa, por favor cite-o. Os metadados de
+citação estão no
+[`CITATION.cff`](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/CITATION.cff)
+(o GitHub os mostra em "Cite this repository"):
+
+```bibtex
+@software{agrometeorologiapy,
+  author  = {de Oliveira, Fabricio C.},
+  title   = {agrometeorologiapy: agrometeorology formulas in Python},
+  year    = {2026},
+  version = {1.0.1},
+  url     = {https://github.com/fcoliveira-utfpr/agrometeorologiapy}
+}
+```
+
 ## Suporte e contribuição
 
 - **Dúvidas, erros e sugestões:** abra uma

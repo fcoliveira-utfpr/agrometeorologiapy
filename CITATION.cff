@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "agrometeorologiapy: agrometeorology formulas in Python"
+abstract: >-
+  Agrometeorology formulas in Python, following FAO-56 terminology: solar
+  radiation and relative sunshine duration, air temperature and humidity,
+  radiation balance, evapotranspiration (Thornthwaite, Camargo-Maluf,
+  Hargreaves-Samani, Priestley-Taylor, FAO Penman-Monteith), growing degree
+  days, climatic and crop water balance, climate classification (Köppen-Geiger,
+  Thornthwaite, Camargo and Holdridge) and potential and attainable crop yield
+  (FAO Agro-Ecological Zone model), with English and Portuguese APIs over a
+  single implementation.
+authors:
+  - family-names: "de Oliveira"
+    given-names: "Fabricio C."
+    email: fcoliveira@utfpr.edu.br
+    affiliation: "Universidade Tecnológica Federal do Paraná (UTFPR), Brazil"
+repository-code: "https://github.com/fcoliveira-utfpr/agrometeorologiapy"
+url: "https://pypi.org/project/agrometeorologiapy/"
+license: BSD-3-Clause
+version: 1.0.1
+date-released: "2026-10-24"
+keywords:
+  - agrometeorology
+  - agrometeorologia
+  - FAO-56
+  - evapotranspiration
+  - solar radiation
+  - water balance
+  - climate classification
+  - crop yield
+  - FAO Agro-Ecological Zone
