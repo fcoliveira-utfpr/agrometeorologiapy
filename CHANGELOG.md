@@ -15,6 +15,8 @@
 - Site de documentação da API (MkDocs + mkdocstrings), com as duas APIs,
   publicado no GitHub Pages pelo workflow `docs.yml`; dependências no
   grupo `docs` do `pyproject.toml`.
+- `paper/`: rascunho do artigo para o Journal of Open Source Software
+  (`paper.md`, `paper.bib`) e workflow `draft-pdf.yml`, que gera o PDF.
 - `CITATION.cff` e seção "How to cite" / "Como citar" no README e no LEIAME.
 
 ## [1.0.1] - 2026-10-24
