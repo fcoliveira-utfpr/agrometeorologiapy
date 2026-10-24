@@ -141,6 +141,22 @@ Correspondência completa dos nomes: [`docs/API_PT_EN.md`](https://github.com/fc
 - [`examples/tutorial_colab.ipynb`](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/examples/tutorial_colab.ipynb) — tutorial guiado, pronto para o Colab, com um exemplo executável para cada função ([English](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/examples/tutorial_colab_en.ipynb), com a API em inglês).
 - [`examples/formulas_agrometeorologia.ipynb`](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/examples/formulas_agrometeorologia.ipynb) — notebook original de desenvolvimento, com a dedução teórica de cada fórmula.
 
+## Suporte e contribuição
+
+- **Dúvidas, erros e sugestões:** abra uma
+  [issue](https://github.com/fcoliveira-utfpr/agrometeorologiapy/issues) (em
+  português ou inglês). Para um resultado incorreto, informe a fonte (livro,
+  artigo, equação) do valor esperado.
+- **Contribuições:** veja o
+  [CONTRIBUTING.md](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/CONTRIBUTING.md).
+  A participação segue o
+  [Código de Conduta](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/CODE_OF_CONDUCT.md).
+- **Manutenção:** o pacote é mantido por Fabricio C. de Oliveira (UTFPR) e
+  usado em disciplinas de agrometeorologia da graduação e da pós-graduação.
+  As versões seguem o [versionamento semântico](https://semver.org) e estão
+  no [CHANGELOG](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/CHANGELOG.md);
+  as APIs em português e em inglês são mantidas permanentemente.
+
 ## Desenvolvimento
 
 ```bash

@@ -1,5 +1,12 @@
 # Changelog
 
+## [Não lançado]
+
+### Projeto
+- `CONTRIBUTING.md` e `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), em
+  inglês e português; modelos de issue (erro, novo método) e de pull request.
+- README e LEIAME: seção de suporte, contribuição e manutenção.
+
 ## [1.0.1] - 2026-10-24
 
 ### Documentação

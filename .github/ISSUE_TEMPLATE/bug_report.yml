@@ -1,0 +1,35 @@
+name: Bug report / Erro
+description: A wrong result, an error message or unexpected behavior. / Resultado incorreto, mensagem de erro ou comportamento inesperado.
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened? / O que aconteceu?
+      description: Describe the problem. / Descreva o problema.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Minimal example / Exemplo mínimo
+      description: Code that reproduces the problem. / Código que reproduz o problema.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result and source / Resultado esperado e fonte
+      description: >-
+        The value you expected and where it comes from (book, paper, equation
+        number). / O valor esperado e de onde ele vem (livro, artigo, número da
+        equação).
+  - type: input
+    id: version
+    attributes:
+      label: Versions / Versões
+      description: "agrometeorologiapy.__version__, Python, NumPy, pandas"
+      placeholder: "1.0.1, Python 3.12, NumPy 2.1, pandas 2.2"
+    validations:
+      required: true

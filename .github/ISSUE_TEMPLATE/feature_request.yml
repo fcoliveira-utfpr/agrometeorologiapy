@@ -1,0 +1,31 @@
+name: New method or feature / Novo método ou recurso
+description: Suggest a new method, function or improvement. / Sugira um novo método, função ou melhoria.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What would you like to add? / O que você gostaria de adicionar?
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference / Referência
+      description: >-
+        Book or paper describing the method (with DOI if available). /
+        Livro ou artigo que descreve o método (com DOI, se houver).
+    validations:
+      required: true
+  - type: textarea
+    id: worked-example
+    attributes:
+      label: Worked example / Exemplo resolvido
+      description: >-
+        A published example (inputs and result) that can be used as a test. /
+        Um exemplo publicado (entradas e resultado) que possa servir de teste.
+  - type: textarea
+    id: use
+    attributes:
+      label: Research or teaching use / Uso em pesquisa ou ensino
+      description: How would you use it? / Como você usaria?

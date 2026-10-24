@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation / Documentação (FORMULAS.en.md)
+    url: https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.en.md
+    about: Formulas, variables and units of every function. / Fórmulas, variáveis e unidades de cada função.
