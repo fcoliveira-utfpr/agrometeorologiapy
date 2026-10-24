@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "agrometeorologiapy"
 version = "1.0.1"
-description = "Agrometeorology formulas in Python (FAO-56): solar radiation, humidity, evapotranspiration, degree days, water balance, climate classification and FAO Agro-Ecological Zone crop yield. English and Portuguese APIs."
+description = "Agrometeorology formulas in Python (FAO-56): solar radiation, humidity, evapotranspiration, degree days, water balance, climate classification, FAO Agro-Ecological Zone crop yield, drought indices (SPI, SPEI), agroclimatic risks and model evaluation. English and Portuguese APIs."
 readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
@@ -31,6 +31,11 @@ keywords = [
     "fao-56",
     "crop-water-balance",
     "potential-yield",
+    "spi",
+    "spei",
+    "drought",
+    "frost",
+    "model-evaluation",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",

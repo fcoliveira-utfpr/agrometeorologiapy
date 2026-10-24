@@ -5,9 +5,9 @@ energia, evapotranspiração (Thornthwaite, Camargo-Maluf, Hargreaves-Samani,
 Priestley-Taylor, Penman-Monteith FAO-56), grau-dias, balanço hídrico
 (climatológico e de cultura), classificação climática (Köppen-Geiger,
 Thornthwaite, Camargo e Holdridge), produtividade potencial e atingível
-(Zona Agroecológica da FAO), riscos agroclimáticos (geada, estresse
-térmico e molhamento foliar) e avaliação de modelos (RMSE, d de Willmott,
-NSE, KGE).
+(Zona Agroecológica da FAO), precipitação e seca (probabilidades,
+veranicos, SPI e SPEI), riscos agroclimáticos (geada, estresse térmico e
+molhamento foliar) e avaliação de modelos (RMSE, d de Willmott, NSE, KGE).
 
 As funções estão disponíveis com nomes em português (este nível) e em
 inglês (`agrometeorologiapy.en`), sobre uma única implementação.
@@ -53,6 +53,16 @@ from .evapotranspiracao import (
     vento_2m,
 )
 from .grau_dias import data_maturacao_fisiologica, data_semeadura
+from .precipitacao import (
+    categoria_seca,
+    chuva_provavel,
+    parametros_gama,
+    probabilidade_excedencia,
+    probabilidade_gama,
+    spei,
+    spi,
+    veranicos,
+)
 from .produtividade import (
     CIAF,
     CR,
@@ -126,9 +136,11 @@ __all__ = [
     "classificacao_holdridge", "classificacao_holdridge_grade",
     "cTn", "cTc", "PPBp", "CIAF", "CR",
     "produtividade_potencial", "produtividade_atingivel",
-    "mbe", "mae", "rmse", "r_pearson", "d_willmott", "indice_confianca",
-    "categoria_indice_confianca", "nse", "kge", "avaliar_modelo",
+    "parametros_gama", "probabilidade_gama", "chuva_provavel",
+    "probabilidade_excedencia", "veranicos", "spi", "spei", "categoria_seca",
     "probabilidade_geada", "periodo_retorno", "indice_temperatura_umidade",
     "categoria_itu", "dias_estresse_calor", "graus_dia_estresse_calor",
     "duracao_molhamento_foliar",
+    "mbe", "mae", "rmse", "r_pearson", "d_willmott", "indice_confianca",
+    "categoria_indice_confianca", "nse", "kge", "avaliar_modelo",
 ]

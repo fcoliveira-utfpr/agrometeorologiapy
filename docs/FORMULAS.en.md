@@ -37,6 +37,9 @@ FAO-56) for the evapotranspiration methods.
 - [8. Water Balance](#8-water-balance)
 - [9. Climate Classification](#9-climate-classification)
 - [10. Potential and Attainable Yield](#10-potential-and-attainable-yield)
+- [11. Precipitation and Drought](#11-precipitation-and-drought)
+- [12. Agroclimatic Risks](#12-agroclimatic-risks)
+- [13. Model Evaluation](#13-model-evaluation)
 
 ---
 
@@ -1170,3 +1173,199 @@ FAO Irrigation and Drainage Paper 33 · Barbieri, V.; Tuon, R. L. (1992) ESALQ/U
 Pereira, A. R.; Angelocci, L. R.; Sentelhas, P. C. (2002) *Agrometeorologia* ·
 Battisti, R. et al. (2013) *Ciência Rural* 43:390–396 · van Ittersum, M. K.
 et al. (2013) *Field Crops Res.* 143:4–17
+
+---
+
+## 11. Precipitation and Drought
+
+Module `agrometeorologiapy.en.precipitation` (Portuguese API:
+`agrometeorologiapy.precipitacao`). Rainfall probabilities by the mixed gamma
+distribution (Thom, 1958), dry spells and the drought indices SPI (McKee et
+al., 1993) and SPEI (Vicente-Serrano et al., 2010).
+
+### `gamma_parameters(P)` · pt: `parametros_gama`
+Mixed gamma distribution: a probability $q$ of zero totals plus a gamma
+distribution of the non-zero totals, fitted by Thom's approximation of the
+maximum likelihood estimates:
+
+```math
+A = \ln \bar{x} - \overline{\ln x}, \qquad \alpha = \frac{1 + \sqrt{1 + 4A/3}}{4A}, \qquad \beta = \frac{\bar{x}}{\alpha}, \qquad q = \frac{n_0}{n}
+```
+
+**Where:**
+- `P` — totals of one period (e.g. the January totals of each year), in mm
+- $\bar{x}$, $\overline{\ln x}$ — means of the non-zero totals and of their logarithms
+- $n_0$ — number of zero totals; $n$ — number of totals
+- return — `{'alpha', 'beta' (mm), 'q'}`
+
+### `gamma_probability(x, alpha, beta, q=0.0)` · `dependable_precipitation(alpha, beta, q=0.0, probability=0.75)` · pt: `probabilidade_gama`, `chuva_provavel`
+
+```math
+F(x) = q + (1 - q)\, \frac{\gamma(\alpha,\, x/\beta)}{\Gamma(\alpha)}
+```
+
+$F(x)$ is the probability of not exceeding `x`; the dependable precipitation
+is the $x$ with $1 - F(x) =$ `probability` (0 when `probability`
+$\le 1 - q$). With 0.75, it is the amount equalled or exceeded in 3 years out
+of 4.
+
+### `exceedance_probability(P)` · pt: `probabilidade_excedencia`
+Kimball (Weibull) plotting position, with $m$ the rank in decreasing order:
+
+```math
+P(X \ge x_m) = \frac{m}{n + 1}
+```
+
+### `dry_spells(P, threshold=1.0, min_length=5)` · pt: `veranicos`
+Runs of consecutive days with $P <$ `threshold` (mm) and at least
+`min_length` days. Missing days end a spell. Return: a DataFrame with
+`start`, `end` and `length` (days).
+
+### `spi(P, scale=3, start_month=1)` · pt: `spi`
+Monthly precipitation is summed over `scale` months; for each calendar month
+the mixed gamma distribution (`gamma_parameters`) is fitted and the
+probability is transformed to the standard normal variable:
+
+```math
+SPI = \Phi^{-1}\left[F\left(\textstyle\sum_{scale} P\right)\right]
+```
+
+### `spei(P, PET, scale=3, start_month=1)` · pt: `spei`
+Like the SPI, on the accumulated $D = P - PET$, with the three-parameter
+log-logistic distribution in the generalized logistic form (Hosking, 1986),
+fitted by unbiased probability weighted moments (Beguería et al., 2014), as
+in the SPEI R package:
+
+```math
+F(x) = \frac{1}{1 + e^{-y}}, \qquad y = -\frac{1}{k} \ln\left[1 - \frac{k\,(x - \xi)}{\alpha}\right], \qquad SPEI = \Phi^{-1}[F(D)]
+```
+
+**Where:** $\xi$, $\alpha$ and $k$ — location, scale and shape, from the
+L-moments ($k = -\tau_3$, $\alpha = \lambda_2 \sin(k\pi) / (k\pi)$,
+$\xi = \lambda_1 - \alpha\,[1/k - \pi / \sin(k\pi)]$).
+
+### `drought_category(index)` · pt: `categoria_seca`
+
+| SPI / SPEI | Class |
+|---|---|
+| $\ge 2.0$ | Extremely wet |
+| 1.5 to 1.99 | Very wet |
+| 1.0 to 1.49 | Moderately wet |
+| −0.99 to 0.99 | Near normal |
+| −1.0 to −1.49 | Moderately dry |
+| −1.5 to −1.99 | Severely dry |
+| $\le -2.0$ | Extremely dry |
+
+**References:** Thom, H. C. S. (1958) *Mon. Wea. Rev.* 86:117–122 · McKee,
+T. B.; Doesken, N. J.; Kleist, J. (1993) *8th Conf. Applied Climatology*, AMS,
+179–184 · Hosking, J. R. M. (1986) IBM Research Report RC12210 ·
+Vicente-Serrano, S. M.; Beguería, S.; López-Moreno, J. I. (2010) *J. Climate*
+23:1696–1718 · Beguería, S. et al. (2014) *Int. J. Climatol.* 34:3001–3023
+
+---
+
+## 12. Agroclimatic Risks
+
+Module `agrometeorologiapy.en.climate_risk` (Portuguese API:
+`agrometeorologiapy.riscos`).
+
+### `frost_probability(Tmin, threshold=3.0, method='normal')` · `return_period(probability)` · pt: `probabilidade_geada`, `periodo_retorno`
+From the annual absolute minimum temperatures:
+
+```math
+P(T_{min} \le T_c) = \Phi\left(\frac{T_c - \bar{T}_{min}}{s}\right) \;\; \text{('normal')}, \qquad P = \frac{n(T_{min} \le T_c)}{n} \;\; \text{('empirical')}
+```
+
+```math
+TR = \frac{1}{P}
+```
+
+**Where:**
+- $T_c$ — `threshold`, in °C (default 3.0: shelter minimum associated with frost at grass level)
+- $s$ — sample standard deviation; $TR$ — return period, in years
+
+### `temperature_humidity_index(T, RH)` · `thi_category(THI)` · pt: `indice_temperatura_umidade`, `categoria_itu`
+
+```math
+THI = (1.8\,T + 32) - (0.55 - 0.0055\,RH)(1.8\,T - 26)
+```
+
+| THI | Class (LCI, 1970) |
+|---|---|
+| < 75 | Normal |
+| 75 to 78 | Alert |
+| 79 to 83 | Danger |
+| $\ge 84$ | Emergency |
+
+### `heat_stress_days(Tmax, Tcrit)` · `heat_stress_degree_days(Tmax, Tcrit)` · pt: `dias_estresse_calor`, `graus_dia_estresse_calor`
+
+```math
+N = \sum_i [T_{max,i} > T_{crit}], \qquad HDD = \sum_i \max(T_{max,i} - T_{crit},\, 0)
+```
+
+### `leaf_wetness_duration(RH, threshold=90.0, interval=1.0)` · pt: `duracao_molhamento_foliar`
+Number of hours with relative humidity at or above the threshold (NHRH):
+
+```math
+LWD = \Delta t \sum_i [RH_i \ge RH_{threshold}]
+```
+
+**Where:** $\Delta t$ — `interval` between observations, in hours.
+
+**References:** NRC (1971) *A guide to environmental research on animals* ·
+LCI (1970) *Patterns of transit losses*, Livestock Conservation Institute ·
+Sentelhas, P. C. et al. (2008) *Agric. For. Meteorol.* 148:392–400
+
+---
+
+## 13. Model Evaluation
+
+Module `agrometeorologiapy.en.model_evaluation` (Portuguese API:
+`agrometeorologiapy.avaliacao_modelos`). In every function, $O$ are the
+observed values (`obs`) and $P$ the predicted ones (`pred`; `est` in
+Portuguese); pairs with NaN are left out.
+
+### `mbe`, `mae`, `rmse`, `pearson_r` · pt: `mbe`, `mae`, `rmse`, `r_pearson`
+
+```math
+MBE = \frac{1}{n}\sum (P_i - O_i), \qquad MAE = \frac{1}{n}\sum |P_i - O_i|, \qquad RMSE = \sqrt{\frac{1}{n}\sum (P_i - O_i)^2}
+```
+
+### `willmott_d(obs, pred)` · `confidence_index(obs, pred)` · `confidence_index_category(c)` · pt: `d_willmott`, `indice_confianca`, `categoria_indice_confianca`
+
+```math
+d = 1 - \frac{\sum (P_i - O_i)^2}{\sum \left(|P_i - \bar{O}| + |O_i - \bar{O}|\right)^2}, \qquad c = r \cdot d
+```
+
+| c | Performance (Camargo & Sentelhas, 1997) |
+|---|---|
+| > 0.85 | Excellent (ótimo) |
+| 0.76 to 0.85 | Very good (muito bom) |
+| 0.66 to 0.75 | Good (bom) |
+| 0.61 to 0.65 | Fair (mediano) |
+| 0.51 to 0.60 | Poor (sofrível) |
+| 0.41 to 0.50 | Bad (mau) |
+| $\le 0.40$ | Very bad (péssimo) |
+
+### `nse(obs, pred)` · `kge(obs, pred, version=2009)` · pt: `nse`, `kge`
+
+```math
+NSE = 1 - \frac{\sum (O_i - P_i)^2}{\sum (O_i - \bar{O})^2}
+```
+
+```math
+KGE = 1 - \sqrt{(r - 1)^2 + (a - 1)^2 + (b - 1)^2}, \qquad b = \frac{\bar{P}}{\bar{O}}
+```
+
+**Where:** $a = \sigma_P / \sigma_O$ (`version=2009`, Gupta et al.) or
+$a = CV_P / CV_O$ (`version=2012`, Kling et al.).
+
+### `evaluate_model(obs, pred)` · pt: `avaliar_modelo`
+Dictionary with `n`, `MBE`, `MAE`, `RMSE`, `r`, `d`, `c`, `NSE` and `KGE`.
+
+**References:** Nash, J. E.; Sutcliffe, J. V. (1970) *J. Hydrol.* 10:282–290 ·
+Willmott, C. J. (1981) *Phys. Geogr.* 2:184–194 · Camargo, A. P.; Sentelhas,
+P. C. (1997) *Rev. Bras. Agrometeorol.* 5:89–97 · Gupta, H. V. et al. (2009)
+*J. Hydrol.* 377:80–91 · Kling, H.; Fuchs, M.; Paulin, M. (2012) *J. Hydrol.*
+424–425:264–277 · Knoben, W. J. M.; Freer, J. E.; Woods, R. A. (2019)
+*Hydrol. Earth Syst. Sci.* 23:4323–4331

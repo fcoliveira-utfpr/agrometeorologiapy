@@ -35,6 +35,9 @@ fundamentos e aplicações práticas*, ESALQ/USP, complementado por Allen et al.
 - [8. Balanço Hídrico](#8-balanço-hídrico)
 - [9. Classificação Climática](#9-classificação-climática)
 - [10. Produtividade Potencial e Atingível](#10-produtividade-potencial-e-atingível)
+- [11. Precipitação e Seca](#11-precipitação-e-seca)
+- [12. Riscos Agroclimáticos](#12-riscos-agroclimáticos)
+- [13. Avaliação de Modelos](#13-avaliação-de-modelos)
 
 ---
 
@@ -1110,3 +1113,194 @@ EC = \frac{PA}{PPf}
 FAO Irrigation and Drainage Paper 33 · Barbieri, V.; Tuon, R. L. (1992) ESALQ/USP ·
 Pereira, A. R.; Angelocci, L. R.; Sentelhas, P. C. (2002) *Agrometeorologia* ·
 Battisti, R. et al. (2013) *Ciência Rural* 43:390–396
+
+---
+
+## 11. Precipitação e Seca
+
+Módulo `agrometeorologiapy.precipitacao`. Probabilidades de chuva pela
+distribuição gama mista (Thom, 1958), veranicos e os índices de seca SPI
+(McKee et al., 1993) e SPEI (Vicente-Serrano et al., 2010).
+
+### `parametros_gama(P)`
+Distribuição gama mista: probabilidade $q$ de total nulo mais uma gama dos
+totais não nulos, ajustada pela aproximação de Thom da máxima verossimilhança:
+
+```math
+A = \ln \bar{x} - \overline{\ln x}, \qquad \alpha = \frac{1 + \sqrt{1 + 4A/3}}{4A}, \qquad \beta = \frac{\bar{x}}{\alpha}, \qquad q = \frac{n_0}{n}
+```
+
+**Onde:**
+- `P` — totais de um mesmo período (ex.: os janeiros de cada ano), em mm
+- $\bar{x}$, $\overline{\ln x}$ — médias dos totais não nulos e de seus logaritmos
+- $n_0$ — número de totais nulos; $n$ — número de totais
+- retorno — `{'alfa', 'beta' (mm), 'q'}`
+
+### `probabilidade_gama(x, alfa, beta, q=0.0)` · `chuva_provavel(alfa, beta, q=0.0, probabilidade=0.75)`
+
+```math
+F(x) = q + (1 - q)\, \frac{\gamma(\alpha,\, x/\beta)}{\Gamma(\alpha)}
+```
+
+$F(x)$ é a probabilidade de não exceder `x`; a chuva provável é o $x$ com
+$1 - F(x) =$ `probabilidade` (0 quando `probabilidade` $\le 1 - q$). Com 0,75,
+é a chuva igualada ou superada em 3 de cada 4 anos.
+
+### `probabilidade_excedencia(P)`
+Posição de plotagem de Kimball (Weibull), com $m$ a ordem decrescente:
+
+```math
+P(X \ge x_m) = \frac{m}{n + 1}
+```
+
+### `veranicos(P, limiar=1.0, duracao_minima=5)`
+Sequências de dias consecutivos com $P <$ `limiar` (mm) e pelo menos
+`duracao_minima` dias. Dias sem dado encerram o veranico. Retorno: um
+DataFrame com `inicio`, `fim` e `duracao` (dias).
+
+### `spi(P, escala=3, mes_inicial=1)`
+A chuva mensal é somada em `escala` meses; para cada mês do calendário,
+ajusta-se a gama mista (`parametros_gama`) e transforma-se a probabilidade na
+normal padrão:
+
+```math
+SPI = \Phi^{-1}\left[F\left(\textstyle\sum_{escala} P\right)\right]
+```
+
+### `spei(P, ETP, escala=3, mes_inicial=1)`
+Como o SPI, sobre $D = P - ETP$ acumulado, com a distribuição log-logística
+de três parâmetros na forma logística generalizada (Hosking, 1986), ajustada
+por momentos ponderados por probabilidade não viesados (Beguería et al.,
+2014), como no pacote R SPEI:
+
+```math
+F(x) = \frac{1}{1 + e^{-y}}, \qquad y = -\frac{1}{k} \ln\left[1 - \frac{k\,(x - \xi)}{\alpha}\right], \qquad SPEI = \Phi^{-1}[F(D)]
+```
+
+**Onde:** $\xi$, $\alpha$ e $k$ — posição, escala e forma, obtidas dos
+momentos-L ($k = -\tau_3$, $\alpha = \lambda_2 \sin(k\pi) / (k\pi)$,
+$\xi = \lambda_1 - \alpha\,[1/k - \pi / \sin(k\pi)]$).
+
+### `categoria_seca(indice)`
+
+| SPI / SPEI | Classe |
+|---|---|
+| $\ge 2{,}0$ | Extremamente úmido |
+| 1,5 a 1,99 | Muito úmido |
+| 1,0 a 1,49 | Moderadamente úmido |
+| −0,99 a 0,99 | Próximo ao normal |
+| −1,0 a −1,49 | Moderadamente seco |
+| −1,5 a −1,99 | Severamente seco |
+| $\le -2{,}0$ | Extremamente seco |
+
+**Referências:** Thom, H. C. S. (1958) *Mon. Wea. Rev.* 86:117–122 · McKee,
+T. B.; Doesken, N. J.; Kleist, J. (1993) *8th Conf. Applied Climatology*, AMS,
+179–184 · Hosking, J. R. M. (1986) IBM Research Report RC12210 ·
+Vicente-Serrano, S. M.; Beguería, S.; López-Moreno, J. I. (2010) *J. Climate*
+23:1696–1718 · Beguería, S. et al. (2014) *Int. J. Climatol.* 34:3001–3023
+
+---
+
+## 12. Riscos Agroclimáticos
+
+Módulo `agrometeorologiapy.riscos`.
+
+### `probabilidade_geada(Tmin, limiar=3.0, metodo='normal')` · `periodo_retorno(probabilidade)`
+A partir das temperaturas mínimas absolutas anuais:
+
+```math
+P(T_{min} \le T_c) = \Phi\left(\frac{T_c - \bar{T}_{min}}{s}\right) \;\; \text{('normal')}, \qquad P = \frac{n(T_{min} \le T_c)}{n} \;\; \text{('empirico')}
+```
+
+```math
+TR = \frac{1}{P}
+```
+
+**Onde:**
+- $T_c$ — `limiar`, em °C (padrão 3,0: mínima no abrigo associada à geada na relva)
+- $s$ — desvio padrão amostral; $TR$ — período de retorno, em anos
+
+### `indice_temperatura_umidade(T, UR)` · `categoria_itu(ITU)`
+
+```math
+ITU = (1{,}8\,T + 32) - (0{,}55 - 0{,}0055\,UR)(1{,}8\,T - 26)
+```
+
+| ITU | Classe (LCI, 1970) |
+|---|---|
+| < 75 | Normal |
+| 75 a 78 | Alerta |
+| 79 a 83 | Perigo |
+| $\ge 84$ | Emergência |
+
+### `dias_estresse_calor(Tmax, Tcrit)` · `graus_dia_estresse_calor(Tmax, Tcrit)`
+
+```math
+N = \sum_i [T_{max,i} > T_{crit}], \qquad GDE = \sum_i \max(T_{max,i} - T_{crit},\, 0)
+```
+
+### `duracao_molhamento_foliar(UR, limiar=90.0, intervalo=1.0)`
+Número de horas com umidade relativa igual ou acima do limiar (NHUR):
+
+```math
+DPM = \Delta t \sum_i [UR_i \ge UR_{limiar}]
+```
+
+**Onde:** $\Delta t$ — `intervalo` entre observações, em horas.
+
+**Referências:** NRC (1971) *A guide to environmental research on animals* ·
+LCI (1970) *Patterns of transit losses*, Livestock Conservation Institute ·
+Sentelhas, P. C. et al. (2008) *Agric. For. Meteorol.* 148:392–400
+
+---
+
+## 13. Avaliação de Modelos
+
+Módulo `agrometeorologiapy.avaliacao_modelos`. Em todas as funções, $O$ são
+os valores observados (`obs`) e $E$ os estimados (`est`); pares com NaN são
+descartados.
+
+### `mbe`, `mae`, `rmse`, `r_pearson`
+
+```math
+MBE = \frac{1}{n}\sum (E_i - O_i), \qquad MAE = \frac{1}{n}\sum |E_i - O_i|, \qquad RMSE = \sqrt{\frac{1}{n}\sum (E_i - O_i)^2}
+```
+
+### `d_willmott(obs, est)` · `indice_confianca(obs, est)` · `categoria_indice_confianca(c)`
+
+```math
+d = 1 - \frac{\sum (E_i - O_i)^2}{\sum \left(|E_i - \bar{O}| + |O_i - \bar{O}|\right)^2}, \qquad c = r \cdot d
+```
+
+| c | Desempenho (Camargo & Sentelhas, 1997) |
+|---|---|
+| > 0,85 | Ótimo |
+| 0,76 a 0,85 | Muito bom |
+| 0,66 a 0,75 | Bom |
+| 0,61 a 0,65 | Mediano |
+| 0,51 a 0,60 | Sofrível |
+| 0,41 a 0,50 | Mau |
+| $\le 0{,}40$ | Péssimo |
+
+### `nse(obs, est)` · `kge(obs, est, versao=2009)`
+
+```math
+NSE = 1 - \frac{\sum (O_i - E_i)^2}{\sum (O_i - \bar{O})^2}
+```
+
+```math
+KGE = 1 - \sqrt{(r - 1)^2 + (a - 1)^2 + (b - 1)^2}, \qquad b = \frac{\bar{E}}{\bar{O}}
+```
+
+**Onde:** $a = \sigma_E / \sigma_O$ (`versao=2009`, Gupta et al.) ou
+$a = CV_E / CV_O$ (`versao=2012`, Kling et al.).
+
+### `avaliar_modelo(obs, est)`
+Dicionário com `n`, `MBE`, `MAE`, `RMSE`, `r`, `d`, `c`, `NSE` e `KGE`.
+
+**Referências:** Nash, J. E.; Sutcliffe, J. V. (1970) *J. Hydrol.* 10:282–290 ·
+Willmott, C. J. (1981) *Phys. Geogr.* 2:184–194 · Camargo, A. P.; Sentelhas,
+P. C. (1997) *Rev. Bras. Agrometeorol.* 5:89–97 · Gupta, H. V. et al. (2009)
+*J. Hydrol.* 377:80–91 · Kling, H.; Fuchs, M.; Paulin, M. (2012) *J. Hydrol.*
+424–425:264–277 · Knoben, W. J. M.; Freer, J. E.; Woods, R. A. (2019)
+*Hydrol. Earth Syst. Sci.* 23:4323–4331

@@ -2,6 +2,26 @@
 
 ## [Não lançado]
 
+### Adicionado
+- **Precipitação e seca** (`precipitacao` · `en.precipitation`):
+  `parametros_gama` (gama mista, Thom, 1958), `probabilidade_gama`,
+  `chuva_provavel`, `probabilidade_excedencia` (Kimball), `veranicos`,
+  `spi` (McKee et al., 1993), `spei` (Vicente-Serrano et al., 2010;
+  log-logística por PWM não viesados, Beguería et al., 2014; conferido
+  contra o pacote R SPEI 1.8.1) e `categoria_seca`.
+- **Riscos agroclimáticos** (`riscos` · `en.climate_risk`):
+  `probabilidade_geada` (normal ou empírica), `periodo_retorno`,
+  `indice_temperatura_umidade` (NRC, 1971) e `categoria_itu` (LCI, 1970),
+  `dias_estresse_calor`, `graus_dia_estresse_calor` e
+  `duracao_molhamento_foliar` (NHUR, Sentelhas et al., 2008).
+- **Avaliação de modelos** (`avaliacao_modelos` · `en.model_evaluation`):
+  `mbe`, `mae`, `rmse`, `r_pearson`, `d_willmott` (Willmott, 1981),
+  `indice_confianca` e `categoria_indice_confianca` (Camargo & Sentelhas,
+  1997), `nse` (Nash & Sutcliffe, 1970), `kge` (Gupta et al., 2009; Kling et
+  al., 2012) e `avaliar_modelo`.
+- Seções 11 a 13 em `docs/FORMULAS.md` e `docs/FORMULAS.en.md`, tabelas em
+  `docs/API_PT_EN.md` e páginas no site da API.
+
 ### Corrigido
 - Funções da API em português: deixam de expor `__wrapped__` (a função em
   inglês), que fazia ferramentas de documentação mostrarem a assinatura e a

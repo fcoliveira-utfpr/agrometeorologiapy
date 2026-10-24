@@ -204,3 +204,46 @@ Colunas e `attrs`:
 ³ Na literatura de *yield gap* (van Ittersum et al., 2013), Ya é a produtividade
 **real** (observada). A produtividade atingível pelo déficit hídrico é a
 water-limited yield, Yw; por isso PA → Yw, e não Ya.
+
+## Precipitação e seca — `precipitacao` → `en.precipitation` ✅
+
+| Português | Inglês | Parâmetros | Termo |
+|---|---|---|---|
+| `parametros_gama(P)` | `gamma_parameters(P)` | chave de saída alfa → alpha | mixed gamma distribution (Thom, 1958) |
+| `probabilidade_gama(x, alfa, beta, q=0.0)` | `gamma_probability(x, alpha, beta, q=0.0)` | alfa → alpha | non-exceedance probability |
+| `chuva_provavel(alfa, beta, q=0.0, probabilidade=0.75)` | `dependable_precipitation(alpha, beta, q=0.0, probability=0.75)` | probabilidade → probability | dependable rainfall |
+| `probabilidade_excedencia(P)` | `exceedance_probability(P)` | — | Kimball (Weibull) plotting position |
+| `veranicos(P, limiar=1.0, duracao_minima=5)` | `dry_spells(P, threshold=1.0, min_length=5)` | limiar → threshold, duracao_minima → min_length; colunas inicio, fim, duracao → start, end, length | dry spells |
+| `spi(P, escala=3, mes_inicial=1)` | `spi(P, scale=3, start_month=1)` | escala → scale, mes_inicial → start_month | Standardized Precipitation Index (McKee et al., 1993) |
+| `spei(P, ETP, escala=3, mes_inicial=1)` | `spei(P, PET, scale=3, start_month=1)` | ETP → PET | Standardized Precipitation-Evapotranspiration Index (Vicente-Serrano et al., 2010) |
+| `categoria_seca(indice)` | `drought_category(index)` | indice → index; classes traduzidas (`CATEGORIAS_SECA`) | SPI classes (McKee et al., 1993) |
+
+## Riscos agroclimáticos — `riscos` → `en.climate_risk` ✅
+
+| Português | Inglês | Parâmetros | Termo |
+|---|---|---|---|
+| `probabilidade_geada(Tmin, limiar=3.0, metodo='normal')` | `frost_probability(Tmin, threshold=3.0, method='normal')` | 'empirico' → 'empirical' | frost probability |
+| `periodo_retorno(probabilidade)` | `return_period(probability)` | — | return period |
+| `indice_temperatura_umidade(T, UR)` | `temperature_humidity_index(T, RH)` | UR → RH | temperature-humidity index, THI (NRC, 1971) |
+| `categoria_itu(ITU)` | `thi_category(THI)` | ITU → THI; classes traduzidas (`CATEGORIAS_ITU`) | Livestock Weather Safety Index (LCI, 1970) |
+| `dias_estresse_calor(Tmax, Tcrit)` | `heat_stress_days(Tmax, Tcrit)` | — | heat stress days |
+| `graus_dia_estresse_calor(Tmax, Tcrit)` | `heat_stress_degree_days(Tmax, Tcrit)` | — | heat stress degree days |
+| `duracao_molhamento_foliar(UR, limiar=90.0, intervalo=1.0)` | `leaf_wetness_duration(RH, threshold=90.0, interval=1.0)` | intervalo → interval | leaf wetness duration, NHRH (Sentelhas et al., 2008) |
+
+## Avaliação de modelos — `avaliacao_modelos` → `en.model_evaluation` ✅
+
+Em todas as funções: `obs, est` → `obs, pred` (valores observados e
+estimados). As siglas das estatísticas são as internacionais nas duas APIs.
+
+| Português | Inglês | Termo |
+|---|---|---|
+| `mbe(obs, est)` | `mbe(obs, pred)` | mean bias error |
+| `mae(obs, est)` | `mae(obs, pred)` | mean absolute error |
+| `rmse(obs, est)` | `rmse(obs, pred)` | root mean square error |
+| `r_pearson(obs, est)` | `pearson_r(obs, pred)` | Pearson's correlation coefficient |
+| `d_willmott(obs, est)` | `willmott_d(obs, pred)` | index of agreement (Willmott, 1981) |
+| `indice_confianca(obs, est)` | `confidence_index(obs, pred)` | confidence index c (Camargo & Sentelhas, 1997) |
+| `categoria_indice_confianca(c)` | `confidence_index_category(c)` | classes traduzidas (`CATEGORIAS_INDICE_CONFIANCA`) |
+| `nse(obs, est)` | `nse(obs, pred)` | Nash-Sutcliffe efficiency |
+| `kge(obs, est, versao=2009)` | `kge(obs, pred, version=2009)` | Kling-Gupta efficiency (2009; 2012) |
+| `avaliar_modelo(obs, est)` | `evaluate_model(obs, pred)` | chaves iguais: n, MBE, MAE, RMSE, r, d, c, NSE, KGE |

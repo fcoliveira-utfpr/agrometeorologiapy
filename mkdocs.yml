@@ -74,6 +74,9 @@ nav:
           - Water balance: api/en/water_balance.md
           - Climate classification: api/en/climate_classification.md
           - Potential and attainable yield: api/en/crop_yield.md
+          - Precipitation and drought: api/en/precipitation.md
+          - Agroclimatic risks: api/en/climate_risk.md
+          - Model evaluation: api/en/model_evaluation.md
       - API em português (agrometeorologiapy):
           - Radiação solar: api/pt/radiacao.md
           - Temperatura: api/pt/temperatura.md
@@ -84,6 +87,9 @@ nav:
           - Balanço hídrico: api/pt/balanco_hidrico.md
           - Classificação climática: api/pt/classificacao_climatica.md
           - Produtividade: api/pt/produtividade.md
+          - Precipitação e seca: api/pt/precipitacao.md
+          - Riscos agroclimáticos: api/pt/riscos.md
+          - Avaliação de modelos: api/pt/avaliacao_modelos.md
   - Formulas ↗: https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.en.md
   - Fórmulas ↗: https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.md
   - Changelog ↗: https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/CHANGELOG.md

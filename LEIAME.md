@@ -11,8 +11,11 @@ Fórmulas de agrometeorologia em Python: radiação solar, temperatura, umidade
 do ar, balanço de energia, evapotranspiração (Thornthwaite, Camargo-Maluf,
 Hargreaves-Samani, Priestley-Taylor, Penman-Monteith FAO-56), grau-dias,
 balanço hídrico (climatológico e de cultura), classificação climática
-(Köppen-Geiger, Thornthwaite, Camargo e Holdridge) e produtividade potencial
-e atingível (Zona Agroecológica da FAO).
+(Köppen-Geiger, Thornthwaite, Camargo e Holdridge), produtividade potencial
+e atingível (Zona Agroecológica da FAO), precipitação e seca (probabilidades
+de chuva, veranicos, SPI e SPEI), riscos agroclimáticos (geada, estresse
+térmico e molhamento foliar) e avaliação de modelos (RMSE, d de Willmott,
+NSE, KGE).
 
 ## Instalação
 
@@ -136,6 +139,9 @@ Correspondência completa dos nomes: [`docs/API_PT_EN.md`](https://github.com/fc
 | `balanco_hidrico` · `en.water_balance` | Balanço hídrico climatológico e de cultura (Thornthwaite & Mather) |
 | `classificacao_climatica` · `en.climate_classification` | Köppen-Geiger, Thornthwaite, Camargo e Holdridge, para um local ou em grade (rasters) |
 | `produtividade` · `en.crop_yield` | Zona Agroecológica da FAO (Doorenbos & Kassam): correções de temperatura cTn e cTc (C3/C4), PPBp, CIAF, CR, produtividade potencial (PPf, em escala diária, decendial ou mensal) e atingível (PA, por fase ou em etapa única) com eficiência climática |
+| `precipitacao` · `en.precipitation` | Distribuição gama mista da chuva, chuva provável, probabilidade empírica de excedência, veranicos, SPI e SPEI com classes de seca |
+| `riscos` · `en.climate_risk` | Probabilidade de geada e período de retorno, índice de temperatura e umidade (ITU) com classes de estresse térmico, dias e graus-dia de estresse por calor, duração do molhamento foliar |
+| `avaliacao_modelos` · `en.model_evaluation` | MBE, MAE, RMSE, r de Pearson, d de Willmott, índice de confiança c (Camargo & Sentelhas), NSE, KGE (2009 e 2012) |
 
 - [Referência da API](https://fcoliveira-utfpr.github.io/agrometeorologiapy/) — cada função, parâmetro e unidade das duas APIs, gerada a partir das docstrings.
 - [`docs/FORMULAS.md`](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.md) ([English](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.en.md)) — documentação matemática de cada função: a fórmula original, variáveis e unidades.

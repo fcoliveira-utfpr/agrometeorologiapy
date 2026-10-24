@@ -11,8 +11,11 @@ Agrometeorology formulas in Python: solar radiation and relative sunshine
 duration, air temperature and humidity, radiation balance, evapotranspiration
 (Thornthwaite, Camargo-Maluf, Hargreaves-Samani, Priestley-Taylor, FAO
 Penman-Monteith), growing degree days, soil water balance (climatic and crop),
-climate classification (Köppen-Geiger, Thornthwaite, Camargo and Holdridge)
-and potential and attainable crop yield (FAO Agro-Ecological Zone model).
+climate classification (Köppen-Geiger, Thornthwaite, Camargo and Holdridge),
+potential and attainable crop yield (FAO Agro-Ecological Zone model),
+precipitation and drought (rainfall probabilities, dry spells, SPI and SPEI),
+agroclimatic risks (frost, heat stress and leaf wetness) and model evaluation
+(RMSE, Willmott's d, NSE, KGE).
 
 Terms and symbols follow FAO Irrigation and Drainage Paper 56 (Allen et al.,
 1998) wherever they exist. Every function is available in two languages over
@@ -143,6 +146,9 @@ Full name mapping: [`docs/API_PT_EN.md`](https://github.com/fcoliveira-utfpr/agr
 | `en.water_balance` · `balanco_hidrico` | Climatic and crop water balance (Thornthwaite & Mather), with the WRSI |
 | `en.climate_classification` · `classificacao_climatica` | Köppen-Geiger, Thornthwaite, Camargo and Holdridge, for one location or on a grid (rasters) |
 | `en.crop_yield` · `produtividade` | FAO Agro-Ecological Zone model (Doorenbos & Kassam): temperature corrections for C3/C4 crops, gross potential productivity, LAI and respiration corrections, potential yield (daily, dekadal or monthly) and attainable yield (by phase or in a single step) with climatic efficiency |
+| `en.precipitation` · `precipitacao` | Mixed gamma distribution of rainfall, dependable precipitation, empirical exceedance probability, dry spells, SPI and SPEI with drought classes |
+| `en.climate_risk` · `riscos` | Frost probability and return period, temperature-humidity index (THI) with heat stress classes, heat stress days and degree days, leaf wetness duration |
+| `en.model_evaluation` · `avaliacao_modelos` | MBE, MAE, RMSE, Pearson's r, Willmott's d, confidence index c (Camargo & Sentelhas), NSE, KGE (2009 and 2012) |
 
 - [API reference](https://fcoliveira-utfpr.github.io/agrometeorologiapy/) — every function, parameter and unit of both APIs, generated from the docstrings.
 - [`docs/FORMULAS.en.md`](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.en.md) ([Português](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.md)) — mathematical documentation of every function: the original formula, variables and units.

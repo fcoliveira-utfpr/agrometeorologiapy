@@ -84,6 +84,17 @@ from .crop_yield import (
     temperature_correction_clear,
     temperature_correction_overcast,
 )
+
+from .precipitation import (
+    dependable_precipitation,
+    drought_category,
+    dry_spells,
+    exceedance_probability,
+    gamma_parameters,
+    gamma_probability,
+    spei,
+    spi,
+)
 from .climate_risk import (
     frost_probability,
     heat_stress_days,
@@ -172,6 +183,15 @@ __all__ = [
     "respiration_correction",
     "potential_yield",
     "attainable_yield",
+    # precipitation
+    "gamma_parameters",
+    "gamma_probability",
+    "dependable_precipitation",
+    "exceedance_probability",
+    "dry_spells",
+    "spi",
+    "spei",
+    "drought_category",
     # climate_risk
     "frost_probability",
     "return_period",
