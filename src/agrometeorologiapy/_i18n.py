@@ -93,7 +93,6 @@ def traduzir(func, nome, parametros=None, *, modulo, doc=None, valores=None,
         params_pt.append(p.replace(name=en_para_pt.get(p.name, p.name), default=padrao))
     assinatura_pt = assinatura_en.replace(parameters=params_pt)
 
-    @functools.wraps(func, assigned=(), updated=())
     def wrapper(*args, **kwargs):
         ligados = assinatura_pt.bind(*args, **kwargs)
         kwargs_en = {}

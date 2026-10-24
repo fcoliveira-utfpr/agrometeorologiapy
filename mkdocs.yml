@@ -1,0 +1,89 @@
+site_name: agrometeorologiapy
+site_description: Agrometeorology formulas in Python (FAO-56), with English and Portuguese APIs.
+site_author: Fabricio C. de Oliveira
+site_url: https://fcoliveira-utfpr.github.io/agrometeorologiapy/
+repo_url: https://github.com/fcoliveira-utfpr/agrometeorologiapy
+repo_name: fcoliveira-utfpr/agrometeorologiapy
+edit_uri: edit/main/docs/
+copyright: BSD-3-Clause · Fabricio C. de Oliveira (UTFPR)
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: green
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: green
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+# The formula references (FORMULAS*.md) use GitHub math syntax and are
+# linked to GitHub instead of being rendered here.
+exclude_docs: |
+  FORMULAS.md
+  FORMULAS.en.md
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            force_inspection: true
+            show_source: false
+            show_root_heading: false
+            show_root_toc_entry: false
+            members_order: source
+            separate_signature: true
+            show_signature_annotations: false
+            heading_level: 2
+            filters: public
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Name mapping (pt ↔ en): API_PT_EN.md
+  - API reference:
+      - English API (agrometeorologiapy.en):
+          - Solar radiation: api/en/radiation.md
+          - Air temperature: api/en/temperature.md
+          - Air humidity: api/en/humidity.md
+          - Radiation balance: api/en/energy.md
+          - Evapotranspiration: api/en/evapotranspiration.md
+          - Growing degree days: api/en/degree_days.md
+          - Water balance: api/en/water_balance.md
+          - Climate classification: api/en/climate_classification.md
+          - Potential and attainable yield: api/en/crop_yield.md
+      - API em português (agrometeorologiapy):
+          - Radiação solar: api/pt/radiacao.md
+          - Temperatura: api/pt/temperatura.md
+          - Umidade do ar: api/pt/umidade.md
+          - Balanço de energia: api/pt/energia.md
+          - Evapotranspiração: api/pt/evapotranspiracao.md
+          - Graus-dia: api/pt/grau_dias.md
+          - Balanço hídrico: api/pt/balanco_hidrico.md
+          - Classificação climática: api/pt/classificacao_climatica.md
+          - Produtividade: api/pt/produtividade.md
+  - Formulas ↗: https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.en.md
+  - Fórmulas ↗: https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.md
+  - Changelog ↗: https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/CHANGELOG.md

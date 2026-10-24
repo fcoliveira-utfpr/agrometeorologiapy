@@ -2,10 +2,19 @@
 
 ## [Não lançado]
 
+### Corrigido
+- Funções da API em português: deixam de expor `__wrapped__` (a função em
+  inglês), que fazia ferramentas de documentação mostrarem a assinatura e a
+  docstring em inglês. `help()` e `inspect.signature` já mostravam o
+  português e não mudam.
+
 ### Projeto
 - `CONTRIBUTING.md` e `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), em
   inglês e português; modelos de issue (erro, novo método) e de pull request.
 - README e LEIAME: seção de suporte, contribuição e manutenção.
+- Site de documentação da API (MkDocs + mkdocstrings), com as duas APIs,
+  publicado no GitHub Pages pelo workflow `docs.yml`; dependências no
+  grupo `docs` do `pyproject.toml`.
 - `CITATION.cff` e seção "How to cite" / "Como citar" no README e no LEIAME.
 
 ## [1.0.1] - 2026-10-24
