@@ -120,6 +120,20 @@ classificacao_koppen_grade = _traduzir(
 
     O verão é o semestre out-mar no hemisfério sul e abr-set no norte.
 
+    No grupo A (mês mais frio >= 18 °C), os testes seguem esta ordem, com
+    P_seco a chuva do mês mais seco e P_ano o total anual:
+
+    - Af: P_seco >= 60 mm;
+    - Am: P_seco < 60 mm e P_seco >= 100 - P_ano/25 (monção);
+    - As ou Aw: P_seco < 60 mm e P_seco < 100 - P_ano/25. É As se o mês
+      mais seco cai no verão (sol alto) e Aw se cai no inverno.
+
+    Am e As/Aw são mutuamente exclusivos: o semestre da estação seca só é
+    testado abaixo do limiar de monção, e um clima de monção nunca vira As.
+    É a definição de Peel et al. (2007, Tabela 1), em que Am e Aw são os
+    dois lados do limiar 100 - P_ano/25, com o As de Alvares et al. (2013)
+    separado dentro do ramo Aw.
+
     Parâmetros
     ----------
     T : array_like, formato (12, ...)
@@ -134,6 +148,22 @@ classificacao_koppen_grade = _traduzir(
     -------
     dict de numpy.ndarray
         'id' (1-31, ver KOPPEN_CLASSES; 0 = sem dado) e 'classe' (ex.: 'Cfa').
+
+    Referências
+    -----------
+    Alvares, C. A.; Stape, J. L.; Sentelhas, P. C.; Gonçalves, J. L. M.;
+    Sparovek, G. (2013). Köppen's climate classification map for Brazil.
+    Meteorologische Zeitschrift, 22(6), 711-728.
+    https://doi.org/10.1127/0941-2948/2013/0507
+
+    Kottek, M.; Grieser, J.; Beck, C.; Rudolf, B.; Rubel, F. (2006). World
+    map of the Köppen-Geiger climate classification updated.
+    Meteorologische Zeitschrift, 15(3), 259-263.
+    https://doi.org/10.1127/0941-2948/2006/0130
+
+    Peel, M. C.; Finlayson, B. L.; McMahon, T. A. (2007). Updated world map
+    of the Köppen-Geiger climate classification. Hydrology and Earth System
+    Sciences, 11(5), 1633-1644. https://doi.org/10.5194/hess-11-1633-2007
     """)
 
 
@@ -142,7 +172,9 @@ classificacao_koppen = _traduzir(
     colunas_saida=_CHAVES,
     doc="""
     Classificação climática de Köppen-Geiger de um local (Alvares et al.,
-    2013; Kottek et al., 2006). Ver `classificacao_koppen_grade`.
+    2013; Kottek et al., 2006; Peel et al., 2007). Ver
+    `classificacao_koppen_grade`, que descreve a ordem dos testes do grupo
+    A e traz as referências.
 
     Parâmetros
     ----------

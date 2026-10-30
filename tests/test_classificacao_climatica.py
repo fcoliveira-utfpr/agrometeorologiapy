@@ -34,6 +34,20 @@ def test_koppen_troca_estacoes_no_hemisferio_sul():
     assert amp.classificacao_koppen(T, P, -38.7)['classe'] == 'Cwa'
 
 
+def test_koppen_grupo_A_monção_antes_de_As_Aw():
+    # Peel et al. (2007, Tab. 1) e Alvares et al. (2013): o semestre da seca só
+    # é testado abaixo do limiar de monção (100 - P_ano/25).
+    T = [27.0] * 12
+    seca_inverno = [250, 250, 250, 200, 150, 100, 40, 60, 100, 150, 150, 100]  # P_ano 1800, limiar 28
+    seca_verao = seca_inverno[6:] + seca_inverno[:6]                          # seca em jan
+    assert amp.classificacao_koppen(T, seca_inverno, -5)['classe'] == 'Am'
+    assert amp.classificacao_koppen(T, seca_verao, -5)['classe'] == 'Am'      # nunca As
+    abaixo_inverno = [300, 300, 300, 200, 100, 20, 10, 15, 60, 150, 200, 300]
+    abaixo_verao = abaixo_inverno[6:] + abaixo_inverno[:6]
+    assert amp.classificacao_koppen(T, abaixo_inverno, -5)['classe'] == 'Aw'
+    assert amp.classificacao_koppen(T, abaixo_verao, -5)['classe'] == 'As'
+
+
 def test_koppen_grade_igual_ao_local_e_nan():
     locais = [PONTA_GROSSA, LONDRINA, MANAUS, PETROLINA, LISBOA]
     T = np.array([l[0] for l in locais], dtype=float).T

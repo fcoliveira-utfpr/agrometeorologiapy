@@ -121,6 +121,21 @@ def koppen_classification_grid(T, P, lat):
     Summer is the Oct-Mar half-year in the southern hemisphere and Apr-Sep
     in the northern.
 
+    In group A (coldest month >= 18 °C) the tests follow this order, with
+    P_dry the precipitation of the driest month and P_ann the annual total:
+
+    - Af: P_dry >= 60 mm;
+    - Am: P_dry < 60 mm and P_dry >= 100 - P_ann/25 (monsoon);
+    - As or Aw: P_dry < 60 mm and P_dry < 100 - P_ann/25. It is As when
+      the driest month falls in summer (high sun) and Aw when it falls in
+      winter.
+
+    Am and As/Aw are mutually exclusive: the season of the dry period is
+    only tested below the monsoon threshold, so a monsoon climate never
+    becomes As. This is the definition of Peel et al. (2007, Table 1), where
+    Am and Aw are the two sides of the 100 - P_ann/25 threshold, with the As
+    of Alvares et al. (2013) split off within the Aw branch.
+
     Parameters
     ----------
     T : array_like, shape (12, ...)
@@ -135,6 +150,22 @@ def koppen_classification_grid(T, P, lat):
     -------
     dict of numpy.ndarray
         'id' (1-31, see KOPPEN_CLASSES; 0 = no data) and 'class' (e.g. 'Cfa').
+
+    References
+    ----------
+    Alvares, C. A.; Stape, J. L.; Sentelhas, P. C.; Gonçalves, J. L. M.;
+    Sparovek, G. (2013). Köppen's climate classification map for Brazil.
+    Meteorologische Zeitschrift, 22(6), 711-728.
+    https://doi.org/10.1127/0941-2948/2013/0507
+
+    Kottek, M.; Grieser, J.; Beck, C.; Rudolf, B.; Rubel, F. (2006). World
+    map of the Köppen-Geiger climate classification updated.
+    Meteorologische Zeitschrift, 15(3), 259-263.
+    https://doi.org/10.1127/0941-2948/2006/0130
+
+    Peel, M. C.; Finlayson, B. L.; McMahon, T. A. (2007). Updated world map
+    of the Köppen-Geiger climate classification. Hydrology and Earth System
+    Sciences, 11(5), 1633-1644. https://doi.org/10.5194/hess-11-1633-2007
     """
     T = _monthly(T, "T")
     P = _monthly(P, "P")
@@ -220,7 +251,9 @@ def koppen_classification_grid(T, P, lat):
 def koppen_classification(T, P, lat):
     """
     Köppen-Geiger climate classification of one location (Alvares et al.,
-    2013; Kottek et al., 2006). See `koppen_classification_grid`.
+    2013; Kottek et al., 2006; Peel et al., 2007). See
+    `koppen_classification_grid`, which describes the order of the group A
+    tests and lists the references.
 
     Parameters
     ----------

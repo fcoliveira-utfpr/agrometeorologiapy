@@ -844,6 +844,7 @@ $P_{seco}$ (total anual e mês mais seco); verão = out–mar no hemisfério sul
 
 - **A** (tropical): $T_{frio} \ge 18$ °C — Af se $P_{seco} \ge 60$ mm; Am se
   $P_{seco} \ge 100 - P_{ano}/25$; senão As (seca no verão) ou Aw (no inverno)
+  (ver a ordem dos testes logo abaixo)
 - **B** (seco, prevalece sobre os demais): $P_{ano} < 10 P_{lim}$, com
   $P_{lim} = 2T_{ano} + 14$ (ou $2T_{ano}$ se ≥ 70% da chuva cai no inverno;
   $2T_{ano} + 28$ se ≥ 70% cai no verão) — BW se $P_{ano} < 5 P_{lim}$, senão
@@ -860,6 +861,23 @@ $P_{seco}$ (total anual e mês mais seco); verão = out–mar no hemisfério sul
 - `P` — precipitação mensal, em mm/mês
 - `lat` — latitude, em graus (negativa no hemisfério sul)
 - retorno — `id` (1–31) e `classe` (ex.: `'Cfa'`)
+
+**Ordem dos testes no grupo A.** Am e As/Aw são mutuamente exclusivos:
+
+| Classe | Condição (com $T_{frio} \ge 18$ °C) |
+|---|---|
+| Af | $P_{seco} \ge 60$ mm |
+| Am | $P_{seco} < 60$ mm e $P_{seco} \ge 100 - P_{ano}/25$ |
+| As | $P_{seco} < 60$ mm, $P_{seco} < 100 - P_{ano}/25$ e mês mais seco no verão (sol alto) |
+| Aw | $P_{seco} < 60$ mm, $P_{seco} < 100 - P_{ano}/25$ e mês mais seco no inverno |
+
+O semestre da estação seca só é testado abaixo do limiar de monção, e por isso
+um clima de monção nunca vira As. É a definição de Peel et al. (2007,
+Tabela 1), em que Am e Aw são os dois lados do limiar $100 - P_{ano}/25$, com
+o As de Alvares et al. (2013) separado dentro do ramo Aw. Um mapa que teste o
+verão seco dentro do ramo da monção classifica parte dos pixels de monção como
+As (no Brasil, sobretudo no Norte e no Nordeste) e não reproduz esta
+definição.
 
 ### `classificacao_thornthwaite(P, ETP, lat, CAD=100)` · `classificacao_thornthwaite_grade(...)`
 Thornthwaite (1948), a partir do balanço hídrico climatológico
@@ -986,8 +1004,14 @@ dobram a cada classe (0,125; 0,25; 0,5; 1; 2; 4; 8; 16; 32).
   (nome original em inglês, como na fonte),
   `biotemperatura` (°C), `P_anual`, `ETP_anual` (mm) e `razao_ETP`
 
-**Referências:** Alvares, C. A. et al. (2013) *Meteorol. Z.* 22:711–728 ·
-Kottek, M. et al. (2006) *Meteorol. Z.* 15:259–263 · Thornthwaite, C. W. (1948)
+**Referências:** Alvares, C. A.; Stape, J. L.; Sentelhas, P. C.; Gonçalves,
+J. L. M.; Sparovek, G. (2013) Köppen's climate classification map for Brazil,
+*Meteorol. Z.* 22(6):711–728, doi:[10.1127/0941-2948/2013/0507](https://doi.org/10.1127/0941-2948/2013/0507) ·
+Kottek, M. et al. (2006) *Meteorol. Z.* 15(3):259–263,
+doi:[10.1127/0941-2948/2006/0130](https://doi.org/10.1127/0941-2948/2006/0130) ·
+Peel, M. C.; Finlayson, B. L.; McMahon, T. A. (2007) Updated world map of the
+Köppen-Geiger climate classification, *Hydrol. Earth Syst. Sci.* 11(5):1633–1644,
+doi:[10.5194/hess-11-1633-2007](https://doi.org/10.5194/hess-11-1633-2007) · Thornthwaite, C. W. (1948)
 *Geogr. Rev.* 38:55–94 · Camargo, A. P. (1991) · Maluf, J. R. T. (2000)
 *Rev. Bras. Agrometeorol.* 8:141–150 · Aparecido, L. E. O. et al. (2016)
 *Ciênc. Agrotec.* 40:405–417 · Holdridge, L. R. (1967) *Life zone ecology* ·

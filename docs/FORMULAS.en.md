@@ -893,6 +893,7 @@ $T_{cold}$ and $T_{hot}$ (coldest and warmest month), $P_{ann}$ and $P_{dry}$
 
 - **A** (tropical): $T_{cold} \ge 18$ °C — Af if $P_{dry} \ge 60$ mm; Am if
   $P_{dry} \ge 100 - P_{ann}/25$; otherwise As (dry summer) or Aw (dry winter)
+  (see the order of the tests below)
 - **B** (arid, overrides all others): $P_{ann} < 10 P_{th}$, with
   $P_{th} = 2T_{ann} + 14$ (or $2T_{ann}$ if ≥ 70% of rain falls in winter;
   $2T_{ann} + 28$ if ≥ 70% falls in summer) — BW if $P_{ann} < 5 P_{th}$,
@@ -909,6 +910,23 @@ $T_{cold}$ and $T_{hot}$ (coldest and warmest month), $P_{ann}$ and $P_{dry}$
 - `P` — monthly precipitation, in mm/month
 - `lat` — latitude, in degrees (negative in the southern hemisphere)
 - return — `id` (1–31) and `class` (e.g. `'Cfa'`)
+
+**Order of the group A tests.** Am and As/Aw are mutually exclusive:
+
+| Class | Condition (with $T_{cold} \ge 18$ °C) |
+|---|---|
+| Af | $P_{dry} \ge 60$ mm |
+| Am | $P_{dry} < 60$ mm and $P_{dry} \ge 100 - P_{ann}/25$ |
+| As | $P_{dry} < 60$ mm, $P_{dry} < 100 - P_{ann}/25$ and driest month in summer (high sun) |
+| Aw | $P_{dry} < 60$ mm, $P_{dry} < 100 - P_{ann}/25$ and driest month in winter |
+
+The season of the dry period is only tested below the monsoon threshold, so a
+monsoon climate never becomes As. This is the definition of Peel et al.
+(2007, Table 1), where Am and Aw are the two sides of the $100 - P_{ann}/25$
+threshold, with the As of Alvares et al. (2013) split off within the Aw
+branch. A map that tests the dry summer inside the monsoon branch classifies
+part of the monsoon pixels as As (in Brazil, mostly in the North and
+Northeast) and does not follow this definition.
 
 ### `thornthwaite_classification(P, PET, lat, AWC=100)` · `thornthwaite_classification_grid(...)` · pt: `classificacao_thornthwaite`
 Thornthwaite (1948), from the climatic water balance
@@ -1038,8 +1056,14 @@ $R$ that double at each class (0.125; 0.25; 0.5; 1; 2; 4; 8; 16; 32).
   `biotemperature` (°C), `P_annual`, `PET_annual` (mm) and `PET_ratio`.
   The Portuguese API returns `classe` (name in Portuguese) and `classe_en`
 
-**References:** Alvares, C. A. et al. (2013) *Meteorol. Z.* 22:711–728 ·
-Kottek, M. et al. (2006) *Meteorol. Z.* 15:259–263 · Thornthwaite, C. W. (1948)
+**References:** Alvares, C. A.; Stape, J. L.; Sentelhas, P. C.; Gonçalves,
+J. L. M.; Sparovek, G. (2013) Köppen's climate classification map for Brazil,
+*Meteorol. Z.* 22(6):711–728, doi:[10.1127/0941-2948/2013/0507](https://doi.org/10.1127/0941-2948/2013/0507) ·
+Kottek, M. et al. (2006) *Meteorol. Z.* 15(3):259–263,
+doi:[10.1127/0941-2948/2006/0130](https://doi.org/10.1127/0941-2948/2006/0130) ·
+Peel, M. C.; Finlayson, B. L.; McMahon, T. A. (2007) Updated world map of the
+Köppen-Geiger climate classification, *Hydrol. Earth Syst. Sci.* 11(5):1633–1644,
+doi:[10.5194/hess-11-1633-2007](https://doi.org/10.5194/hess-11-1633-2007) · Thornthwaite, C. W. (1948)
 *Geogr. Rev.* 38:55–94 · Camargo, A. P. (1991) · Maluf, J. R. T. (2000)
 *Rev. Bras. Agrometeorol.* 8:141–150 · Aparecido, L. E. O. et al. (2016)
 *Ciênc. Agrotec.* 40:405–417 · Holdridge, L. R. (1967) *Life zone ecology* ·
