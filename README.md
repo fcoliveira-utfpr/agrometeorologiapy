@@ -23,6 +23,22 @@ a single implementation: an English API, `agrometeorologiapy.en`, and a
 Portuguese API at the top level of the package (see
 [Portuguese API](#portuguese-api)).
 
+## Contents
+
+- [Installation](#installation)
+- [Interactive tutorial](#interactive-tutorial)
+- [Quick start](#quick-start)
+  - [Solar radiation and relative sunshine duration](#solar-radiation-and-relative-sunshine-duration)
+  - [Evapotranspiration and water balance](#evapotranspiration-and-water-balance)
+  - [Potential and attainable yield](#potential-and-attainable-yield-fao-agro-ecological-zone-model)
+- [Portuguese API](#portuguese-api)
+- [Modules](#modules)
+- [How to cite](#how-to-cite)
+- [Support and contributing](#support-and-contributing)
+- [Development](#development)
+- [Repository structure](#repository-structure)
+- [License](#license)
+
 ## Installation
 
 ```bash
@@ -196,6 +212,26 @@ git clone https://github.com/fcoliveira-utfpr/agrometeorologiapy.git
 cd agrometeorologiapy
 pip install -e ".[dev]"
 pytest
+```
+
+## Repository structure
+
+```text
+.
+├── .github/                 # Issue and PR templates; CI, docs, PyPI and paper workflows
+├── docs/                    # Formula references, API mapping and generated API pages
+├── examples/                # Portuguese and English Colab tutorials; formula notebook
+├── paper/                   # JOSS paper draft and bibliography
+├── src/agrometeorologiapy/
+│   ├── en/                  # English implementation of the package
+│   └── *.py                 # Portuguese API wrappers and shared helpers
+├── tests/                   # Unit tests and doctest coverage
+├── CHANGELOG.md             # Release history and unreleased changes
+├── CITATION.cff             # Citation metadata
+├── LEIAME.md                # README in Portuguese
+├── LICENSE                  # BSD-3-Clause license
+├── mkdocs.yml               # Documentation site configuration
+└── pyproject.toml            # Package metadata, dependencies and build settings
 ```
 
 ## License
