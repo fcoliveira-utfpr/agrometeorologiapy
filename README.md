@@ -183,7 +183,7 @@ metadata are in
   author  = {de Oliveira, Fabricio C.},
   title   = {agrometeorologiapy: agrometeorology formulas in Python},
   year    = {2026},
-  version = {1.0.1},
+  version = {1.1.0},
   url     = {https://github.com/fcoliveira-utfpr/agrometeorologiapy}
 }
 ```

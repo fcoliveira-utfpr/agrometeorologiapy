@@ -110,7 +110,7 @@ from .umidade import (
     umidade_saturacao,
 )
 
-__version__ = "1.0.1"
+__version__ = "1.1.0"
 
 __all__ = [
     "sind", "cosd", "tand", "acosd",
