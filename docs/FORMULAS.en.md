@@ -1028,10 +1028,11 @@ those of the original system.
   `T_annual`, `T_coldest`, `DEF_annual`, `SUR_annual` (plus `description` in
   the single-site version, e.g. `'Subtropical perhumid'`)
 
-### `holdridge_classification(T, P, lat, PET=None, correction_threshold=24, frost=None, elevation=None, fuzzy=True)` · `holdridge_classification_grid(...)` · pt: `classificacao_holdridge`
+### `holdridge_classification(T, P, lat, PET=None, correction_threshold=24, frost=None, elevation=None, fuzzy=True, hex_method='bands')` · `holdridge_classification_grid(...)` · pt: `classificacao_holdridge`
 Holdridge (1967) life zones: the 38 zones of the original chart, the polar
-one and 37 hexagons, assigned by the nearest hexagon, as in Lugo et al.
-(1999). Biotemperature:
+one and 37 hexagons: temperature gives the row of hexagons and, in it, the
+zone is the nearest hexagon (Lugo et al., 1999). Holdridge biotemperature,
+corrected for latitude:
 
 ```math
 t^*_m = t_m - \frac{3\,|\phi|}{100}\,(t_m - 24)^2 \;\;(\text{if } t_m > 24\ °C), \qquad BT = \frac{1}{12}\sum_{m=1}^{12} \begin{cases} t^*_m & 0 \le t^*_m \le 30 \\ 0 & \text{otherwise} \end{cases}
@@ -1041,22 +1042,46 @@ t^*_m = t_m - \frac{3\,|\phi|}{100}\,(t_m - 24)^2 \;\;(\text{if } t_m > 24\ °C)
 PET_{annual} = 58{.}93 \cdot BT \qquad R = \frac{PET_{annual}}{P_{annual}}
 ```
 
-With $BT < 1.5$ °C the zone is polar desert. Otherwise each hexagon $k$ of
-the chart is given by the lower limits of its biotemperature ($BT_k$: 1.5;
-3; 6; 12; 24 °C), precipitation ($P_k$: 62.5; 125; …; 8000 mm) and ratio
-($R_k$: 0.125; 0.25; …; 16) ranges, and the zone is the one with the
-nearest centre in log₂ space:
+With `hex_method='bands'` (default), everything thermal (row of the
+hexagon, region and belt) comes from the **thermal biotemperature** $BT_t$,
+without the latitude correction and with the months limited to 0–30 °C:
 
 ```math
-d_k^2 = \left(\log_2 BT - \log_2 BT_k - \tfrac12\right)^2 + \left(\log_2 P_{annual} - \log_2 P_k - \tfrac12\right)^2 + \left(\log_2 R - \log_2 R_k - \tfrac12\right)^2
+BT_t = \frac{1}{12}\sum_{m=1}^{12} \min\left(\max(t_m,\,0),\,30\right)
 ```
+
+The correction of the warm months caps $BT$ near 25 °C and is not
+monotonic (it falls when the temperature goes past ~26 °C); used for the
+region and the belt, it would put the tropical region out of reach and give
+a premontane belt at sea level in hot lowlands away from the equator. $BT$
+is still the `biotemperature` output and only enters PET and $R$, that is,
+the choice of the hexagon within the row (moisture).
+
+With $BT_t < 1.5$ °C the zone is polar desert. Otherwise each hexagon $k$ of
+the chart is given by the lower limits of its biotemperature ($BT_k$: 1.5;
+3; 6; 12; 24 °C), precipitation ($P_k$: 62.5; 125; …; 8000 mm) and ratio
+($R_k$: 0.125; 0.25; …; 16) ranges. With `hex_method='bands'`,
+$BT_t$ gives the row (1.5–3; 3–6; 6–12; 12–24; ≥ 24 °C) and the zone is, among
+the hexagons of that row, the one with the nearest centre in the log₂ space
+of precipitation and ratio:
+
+```math
+d_k^2 = \left(\log_2 P_{annual} - \log_2 P_k - \tfrac12\right)^2 + \left(\log_2 R - \log_2 R_k - \tfrac12\right)^2
+```
+
+So the hexagon, the region and the altitudinal belt never disagree. With
+`hex_method='nearest_centroid'` (behaviour up to version 1.3.0),
+everything comes from $BT$ (polar desert with $BT < 1.5$ °C), the distance
+includes biotemperature, $\left(\log_2 BT - \log_2 BT_k - \tfrac12\right)^2$,
+and all hexagons compete; near the border between rows, the chosen hexagon may belong to
+another row than $BT$ (e.g. subtropical wet forest with $BT$ = 24.4 °C).
 
 E.g. tropical moist forest has $BT_k = 24$, $P_k = 2000$ and $R_k = 0.5$
 (ranges 24–48 °C, 2000–4000 mm and 0.5–1). The transitional triangles of
 the chart go to the nearest hexagon. Warm temperate and subtropical share
 the same hexagons (12–24 °C): a location is subtropical if it has no frost
-(`frost=False`) or, without frost data, if $BT \ge 12\sqrt{2} = 16.97$ °C
-(critical temperature line).
+(`frost=False`) or, without frost data, if $BT_t \ge 12\sqrt{2} = 16.97$ °C
+(critical temperature line; $BT$ with `'nearest_centroid'`).
 
 Zones (`HOLDRIDGE_ZONES`), with the ranges of each hexagon (the centre
 lies in the middle of each range, in log₂; warm temperate and subtropical
@@ -1103,17 +1128,20 @@ are split by frost or by the 16.97 °C line):
 | 37 | Tropical wet forest | 24–48 | 4000–8000 | 0.25–0.5 |
 | 38 | Tropical rain forest | 24–48 | 8000–16000 | 0.125–0.25 |
 
-**Altitudinal belts** (with `elevation`; Lugo et al., 1999). The
-sea-level biotemperature $BT_0$ comes from the monthly temperatures raised
-by 6 °C per km of elevation $z$ (Holdridge, 1967), with the same formula as
-$BT$:
+**Altitudinal belts** (with `elevation`; Lugo et al., 1999). The thermal
+sea-level biotemperature $BT_{0t}$ is the $BT_t$ of the monthly
+temperatures raised by 6 °C per km of elevation $z$ (Holdridge, 1967):
 
 ```math
-t_{0,m} = t_m + 6{.}0 \cdot \frac{z}{1000}
+t_{0,m} = t_m + 6{.}0 \cdot \frac{z}{1000}, \qquad BT_{0t} = \frac{1}{12}\sum_{m=1}^{12} \min\left(\max(t_{0,m},\,0),\,30\right)
 ```
 
-The latitudinal region comes from $BT_0$ and the altitudinal belt from
-$BT$, on the same scale of rows:
+The latitudinal region comes from $BT_{0t}$ and the altitudinal belt from
+$BT_t$, on the same scale of rows. As both use the same formula, at
+elevation 0 the belt is always basal and a higher elevation never gives a
+warmer belt. With `hex_method='nearest_centroid'`, the region comes from
+$BT_0$ (the corrected $BT$ of the temperatures $t_{0,m}$) and the belt from
+$BT$, as in version 1.3.0.
 
 | Row | $BT$ (°C) | Latitudinal region ($BT_0$) | Altitudinal belt ($BT$) |
 |---|---|---|---|
@@ -1129,9 +1157,11 @@ If the row of $BT_0$ is warmer than that of $BT$, the name joins region,
 belt and vegetation type (from the hexagon), e.g. "Tropical premontane
 moist forest" or "Subtropical lower montane moist forest"; in row 1 the
 name is the region + "nival". If both rows match, the belt is basal and the
-name is that of the zone. With `fuzzy=True` (default), $BT_0$ only moves to
-the next row when it reaches 1.68, 3.36, 6.72, 13.44 or 26.89 °C (lowest
-vertex of each row of hexagons; Lugo et al., 1999, Table 1). So a location
+name is that of the zone. With `fuzzy=True` (default), $BT_{0t}$ only moves
+to the next row when it reaches 1.68, 3.36, 6.72 or 13.44 °C (lowest vertex
+of each cold row of hexagons; Lugo et al., 1999, Table 1); the
+subtropical/tropical border is at $BT_{0t} \ge 24$ °C, with no margin (with
+`hex_method='nearest_centroid'`, 26.89 °C, as in 1.3.0). So a location
 with $BT$ = 5.95 °C at 17 m ($BT_0$ = 6.05 °C) stays "Boreal moist forest"
 instead of "Cool temperate subalpine moist forest". The `id` is always that
 of the hexagon.
@@ -1148,10 +1178,16 @@ of the hexagon.
 - `elevation` — elevation ($z$), in m (optional; turns on the altitudinal
   belts)
 - `fuzzy` — fuzzy rule of Lugo et al. (1999) for the region (default `True`)
+- `hex_method` — `'bands'` (default: row, region and belt by $BT_t$ and
+  $BT_{0t}$, hexagon in the row by $P$ and $R$) or `'nearest_centroid'` (as
+  in version 1.3.0: nearest hexagon in 3D, region and belt by the corrected
+  $BT$)
 - return — `id` (1–38), `class` (zone name, as in the source),
-  `biotemperature` (°C), `P_annual`, `PET_annual` (mm) and `PET_ratio`;
-  with `elevation`, also `region` (1–7), `belt` (0 = basal, 1–6 as in the
-  table) and `sea_level_biotemperature` (°C).
+  `biotemperature` ($BT$, °C), `thermal_biotemperature` ($BT_t$, °C, only
+  with `'bands'`), `P_annual`, `PET_annual` (mm) and `PET_ratio`; with
+  `elevation`, also `region` (1–7), `belt` (0 = basal, 1–6 as in the table)
+  and `sea_level_biotemperature` ($BT_{0t}$, or $BT_0$ with
+  `'nearest_centroid'`; °C).
   The Portuguese API returns `classe` (name in Portuguese) and `classe_en`
 
 **References:** Alvares, C. A.; Stape, J. L.; Sentelhas, P. C.; Gonçalves,

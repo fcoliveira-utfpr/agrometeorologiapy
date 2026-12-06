@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 import agrometeorologiapy as amp
+from agrometeorologiapy import classificacao_climatica as cc
 
 # Normais ilustrativas (T em °C, P em mm/mês, jan-dez).
 PONTA_GROSSA = ([21.6, 21.7, 20.8, 18.6, 15.7, 14.2, 13.9, 15.2, 16.3, 18.2, 19.6, 21.0],
@@ -174,10 +175,19 @@ def test_holdridge_faixas_altitudinais():
                                         altitude=alt)
         assert (r['classe'], r['regiao'], r['faixa']) == (classe, regiao, faixa)
         assert r['biotemperatura_nivel_mar'] == pytest.approx(bt + 6.0 * alt / 1000)
+    # BT0 = 24 °C: região tropical (BT0 >= 24, sem margem difusa).
     r = amp.classificacao_holdridge(np.full(12, 15.0), np.full(12, 100.0), lat=0, altitude=1500)
+    assert r['classe'] == 'Floresta úmida montana baixa tropical'
+    assert r['classe_en'] == 'Tropical lower montane moist forest'
+    r = amp.classificacao_holdridge(np.full(12, 8.0), np.full(12, 150 / 12), lat=0, altitude=3000)
+    assert r['classe'] == 'Arbustal desértico montano tropical'
+    # Na 1.3.0 (centroide), o limite difuso do tropical era 26,89 °C.
+    r = amp.classificacao_holdridge(np.full(12, 15.0), np.full(12, 100.0), lat=0, altitude=1500,
+                                    metodo_hexagono='centroide')
     assert r['classe'] == 'Floresta úmida montana baixa subtropical'
     assert r['classe_en'] == 'Subtropical lower montane moist forest'
-    r = amp.classificacao_holdridge(np.full(12, 8.0), np.full(12, 150 / 12), lat=0, altitude=3000)
+    r = amp.classificacao_holdridge(np.full(12, 8.0), np.full(12, 150 / 12), lat=0, altitude=3000,
+                                    metodo_hexagono='centroide')
     assert r['classe'] == 'Arbustal desértico montano subtropical'
 
 
@@ -195,7 +205,186 @@ def test_holdridge_grade_com_altitude():
     P = np.full((12, 3), 100.0)
     g = amp.classificacao_holdridge_grade(T, P, 0, altitude=np.array([0.0, 1500.0, np.nan]))
     assert g['classe'].tolist() == ['Floresta úmida temperada quente',
-                                    'Floresta úmida montana baixa subtropical', '']
+                                    'Floresta úmida montana baixa tropical', '']
     assert g['faixa'].tolist() == [0, 5, 0] and g['id'].tolist() == [21, 21, 0]
+    g = amp.classificacao_holdridge_grade(T, P, 0, altitude=np.array([0.0, 1500.0, np.nan]),
+                                          metodo_hexagono='centroide')
+    assert g['classe'].tolist() == ['Floresta úmida temperada quente',
+                                    'Floresta úmida montana baixa subtropical', '']
     # sem altitude, as chaves não mudam
     assert 'faixa' not in amp.classificacao_holdridge_grade(T, P, 0)
+
+
+# Correções da especificação pós 1.3.0 (prova de conceito da Costa Rica).
+
+def _holdridge_varredura(**kw):
+    """Grade de climas constantes: T de -2 a 29 °C, P de 60 a 12000 mm, altitude 0-5000 m,
+    latitudes 0, 10 e 25 graus."""
+    t = np.linspace(-2, 29, 32)
+    p = np.geomspace(60, 12000, 25)
+    alt = np.array([0.0, 50.0, 400.0, 1000.0, 2000.0, 3500.0, 5000.0])
+    lat = np.array([0.0, 10.0, 25.0])
+    tt, pp, aa, ll = (x.ravel() for x in np.meshgrid(t, p, alt, lat, indexing='ij'))
+    T = np.broadcast_to(tt, (12, tt.size))
+    P = np.broadcast_to(pp / 12, (12, pp.size))
+    return amp.classificacao_holdridge_grade(T, P, ll, altitude=aa, **kw)
+
+
+def test_holdridge_metodo_padrao_e_valores():
+    import inspect
+    assert inspect.signature(amp.classificacao_holdridge).parameters['metodo_hexagono'].default \
+        == 'faixas'
+    with pytest.raises(ValueError):
+        amp.classificacao_holdridge(np.full(12, 20.0), np.full(12, 100.0), 0,
+                                    metodo_hexagono='hexagono')
+
+
+def test_holdridge_lugo_inalterado():
+    # Exemplo de Lugo et al. (1999): P = 500, BT = 5,95 a 17 m, nos dois métodos.
+    T, P = np.full(12, 5.95), np.full(12, 500 / 12)
+    for metodo in ('faixas', 'centroide'):
+        r = amp.classificacao_holdridge(T, P, 0, altitude=17, metodo_hexagono=metodo)
+        assert r['classe'] == 'Floresta úmida boreal'
+        r = amp.classificacao_holdridge(T, P, 0, altitude=17, regra_difusa=False,
+                                        metodo_hexagono=metodo)
+        assert r['classe'] == 'Floresta úmida subalpina temperada fria'
+
+
+def test_holdridge_tropical_de_baixada_e_premontano():
+    P = np.full(12, 3500 / 12)
+    # T = 27 °C, lat 10, 50 m: BT = 24,3 (com correção), BT0 = 27,3 (sem correção).
+    r = amp.classificacao_holdridge(np.full(12, 27.0), P, 10, altitude=50)
+    assert (r['regiao'], r['faixa'], r['id']) == (7, 0, 37)
+    assert r['classe'] == 'Floresta muito úmida tropical'
+    assert r['biotemperatura_nivel_mar'] == pytest.approx(27.3)
+    # O mesmo clima a 1.000 m (T = 21 °C): região tropical, faixa premontana.
+    r = amp.classificacao_holdridge(np.full(12, 21.0), P, 10, altitude=1000)
+    assert (r['regiao'], r['faixa']) == (7, 6)
+    assert r['classe'] == 'Floresta muito úmida premontana tropical'
+    # Na 1.3.0 (centroide), BT0 com correção ficava em ~24 °C: nunca tropical pela BT0.
+    r = amp.classificacao_holdridge(np.full(12, 21.0), P, 10, altitude=1000,
+                                    metodo_hexagono='centroide')
+    assert (r['regiao'], r['faixa']) == (6, 0)
+
+
+def test_holdridge_hexagono_da_fileira_da_bt():
+    # Terras baixas do Caribe (CR): BT ~24,4 °C e P 3.400 mm. O centroide 3D escolhe a
+    # floresta muito úmida subtropical (29) em região tropical, basal; as faixas não.
+    T, P = np.full(12, 24.5), np.full(12, 3400 / 12)
+    r = amp.classificacao_holdridge(T, P, 10, altitude=49, metodo_hexagono='centroide')
+    assert (r['id'], r['regiao'], r['faixa']) == (29, 7, 0)
+    r = amp.classificacao_holdridge(T, P, 10, altitude=49)
+    assert (r['id'], r['regiao'], r['faixa']) == (37, 7, 0)
+    # Para qualquer entrada, a fileira do hexágono é a fileira da biotemperatura térmica.
+    from agrometeorologiapy.en.climate_classification import (
+        _HOLDRIDGE_REGION_OF_ZONE, _HOLDRIDGE_REGION_LIMITS, _holdridge_row)
+    g = _holdridge_varredura()
+    ok = g['id'] > 0
+    btt = g['biotemperatura_termica'][ok]
+    fileira_bt = _holdridge_row(btt, _HOLDRIDGE_REGION_LIMITS, btt < cc.LINHA_CRITICA_HOLDRIDGE)
+    fileira_hex = np.array([_HOLDRIDGE_REGION_OF_ZONE[z] for z in g['id'][ok]])
+    assert np.array_equal(fileira_hex, fileira_bt)
+    # A faixa é basal exatamente quando a região é a fileira da BT.
+    assert np.array_equal(g['faixa'][ok] == 0, g['regiao'][ok] == fileira_bt)
+
+
+def test_holdridge_nomes_unicos():
+    # O mapeamento (id, região, faixa) -> nome é injetivo com as faixas.
+    def nomes(g):
+        pares = {}
+        for z, r, f, c, c_en in zip(g['id'].tolist(), g['regiao'].tolist(),
+                                    g['faixa'].tolist(), g['classe'].tolist(),
+                                    g['classe_en'].tolist()):
+            if z:
+                pares[(z, r, f)] = (c, c_en)
+        return pares
+    pares = nomes(_holdridge_varredura())
+    assert len(pares) > 100
+    for i in (0, 1):
+        assert len({v[i] for v in pares.values()}) == len(pares)
+    # Com o centroide, códigos diferentes chegam a ter o mesmo nome.
+    pares = nomes(_holdridge_varredura(metodo_hexagono='centroide'))
+    assert len({v[0] for v in pares.values()}) < len(pares)
+
+
+def test_holdridge_id_sem_altitude_preservado_no_centroide():
+    # O id da 1.2.0 (sem altitude) continua igual com metodo_hexagono='centroide'.
+    from agrometeorologiapy.en.climate_classification import (
+        _HOLDRIDGE_CENTRES, _HOLDRIDGE_IDS, _holdridge_biotemperature)
+    t = np.linspace(-2, 29, 32)
+    p = np.geomspace(60, 12000, 25)
+    tt, pp = (x.ravel() for x in np.meshgrid(t, p, indexing='ij'))
+    T, P = np.broadcast_to(tt, (12, tt.size)), np.broadcast_to(pp / 12, (12, pp.size))
+    g = amp.classificacao_holdridge_grade(T, P, 10, metodo_hexagono='centroide')
+    # referência independente: centro mais próximo em 3D (como na 1.2.0)
+    bt = _holdridge_biotemperature(T, 10, 24.0)
+    ponto = np.stack([np.log2(np.maximum(bt, 1e-6)), np.log2(pp),
+                      np.log2(np.maximum(58.93 * bt / pp, 1e-6))], -1)
+    ref = _HOLDRIDGE_IDS[np.argmin(((ponto[:, None] - _HOLDRIDGE_CENTRES) ** 2).sum(-1), -1)]
+    ref = np.where((ref >= 17) & (ref <= 23) & (bt >= cc.LINHA_CRITICA_HOLDRIDGE), ref + 7, ref)
+    ref = np.where(bt < 1.5, 1, ref)
+    assert np.array_equal(g['id'], ref)
+    assert not np.array_equal(amp.classificacao_holdridge_grade(T, P, 10)['id'], ref)
+
+
+# Adendo 1: uma só biotemperatura térmica (BTt) para região, faixa e fileira do hexágono.
+
+def test_holdridge_biotemperatura_termica():
+    # Média das temperaturas limitadas a 0-30 °C, sem correção por latitude; a BT corrigida
+    # continua sendo 'biotemperatura' e entra na ETP.
+    T = np.array([-4.0, 10.0, 20.0, 26.0, 32.0, 35.0] * 2)
+    r = amp.classificacao_holdridge(T, np.full(12, 100.0), 20, altitude=0)
+    assert r['biotemperatura_termica'] == pytest.approx((0 + 10 + 20 + 26 + 30 + 30) / 6)
+    assert r['biotemperatura'] < r['biotemperatura_termica']
+    assert r['ETP_anual'] == pytest.approx(58.93 * r['biotemperatura'])
+    assert r['biotemperatura_nivel_mar'] == pytest.approx(r['biotemperatura_termica'])
+    assert 'biotemperatura_termica' not in amp.classificacao_holdridge(
+        T, np.full(12, 100.0), 20, metodo_hexagono='centroide')
+
+
+def test_holdridge_altitude_zero_sempre_basal():
+    P = np.full(12, 2500 / 12)
+    verao_32 = np.array([32.0, 32, 30, 26, 22, 18, 16, 18, 22, 26, 30, 32])  # lat 30°
+    for lat, T in [(20, np.full(12, 26.0)), (10, np.full(12, 28.0)), (30, verao_32)]:
+        r = amp.classificacao_holdridge(T, P, lat, altitude=0)
+        assert r['faixa'] == 0, (lat, r['classe'])
+    # E para qualquer T e latitude, com e sem regra difusa e com ou sem geada.
+    t = np.linspace(-5, 35, 81)
+    T = np.broadcast_to(t, (12, t.size))
+    for lat in (0, 10, 20, 30, 45):
+        for kw in ({}, {'regra_difusa': False}, {'geada': True}, {'geada': False}):
+            g = amp.classificacao_holdridge_grade(T, np.full((12, t.size), 100.0), lat,
+                                                  altitude=0, **kw)
+            assert np.all(g['faixa'] == 0), (lat, kw)
+
+
+def test_holdridge_monotonia_com_altitude():
+    # Mesmo clima ao nível do mar; subir a altitude nunca leva a uma faixa mais quente,
+    # e a região não muda.
+    alt = np.linspace(0, 6000, 61)
+    for t0 in (8.0, 15.0, 20.5, 25.0, 27.5, 31.0):
+        for lat in (0, 10, 20, 30):
+            sazonal = t0 + 3 * np.cos(np.linspace(0, 2 * np.pi, 12, endpoint=False))
+            T = sazonal[:, None] - 6.0 * alt / 1000
+            g = amp.classificacao_holdridge_grade(T, np.full((12, alt.size), 150.0), lat,
+                                                  altitude=alt)
+            fileira = np.where(g['faixa'] == 0, g['regiao'], g['faixa'])
+            assert np.all(np.diff(fileira.astype(int)) <= 0), (t0, lat, fileira)
+            assert np.all(g['regiao'] == g['regiao'][0]), (t0, lat)
+
+
+def test_holdridge_26_graus_a_1000_m():
+    # T0 = 32 °C acima de 30 vale 30 (e não 0): região tropical; BTt = 26: faixa basal.
+    r = amp.classificacao_holdridge(np.full(12, 26.0), np.full(12, 1500 / 12), 0, altitude=1000)
+    assert r['biotemperatura_nivel_mar'] == pytest.approx(30.0)
+    assert r['biotemperatura_termica'] == pytest.approx(26.0)
+    assert (r['regiao'], r['faixa']) == (7, 0)
+
+
+def test_holdridge_yucatan():
+    # Yucatán típico: lat 20°, T 24-29 °C, 0 m, P 1.100 mm.
+    T = np.array([24.0, 25, 26, 27, 28, 29, 29, 28, 28, 27, 26, 24])
+    r = amp.classificacao_holdridge(T, np.full(12, 1100 / 12), 20, altitude=0)
+    assert (r['regiao'], r['faixa']) == (7, 0)
+    assert 31 <= r['id'] <= 38, r['classe']
+    assert r['classe'].endswith('tropical')

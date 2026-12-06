@@ -2,6 +2,38 @@
 
 ## [Não lançado]
 
+## [1.4.0] - 2026-12-06
+
+### Alterado
+- **Holdridge: hexágono, região e faixa coerentes** (`classificacao_holdridge`
+  · `en.holdridge_classification`, e as versões em grade). Novo parâmetro
+  `metodo_hexagono` (`hex_method`), com padrão `'faixas'` (`'bands'`): a
+  fileira de hexágonos sai da biotemperatura térmica (1,5 · 3 · 6 · 12 ·
+  24 °C, com temperado quente/subtropical pela geada ou pela linha de
+  16,97 °C) e o hexágono é o mais próximo, dentro dessa fileira, em
+  log₂ P × log₂ ETP/P.
+  Antes, o hexágono mais próximo em 3D podia ser de outra fileira que a da
+  região e da faixa (ex.: "Floresta muito úmida subtropical" com BT de
+  24–25 °C, em região tropical basal), e códigos diferentes saíam com o
+  mesmo nome.
+- **Uma só biotemperatura térmica para fileira, região e faixa**: com
+  `'faixas'`, a fileira do hexágono, a região e a faixa saem da nova
+  biotemperatura térmica (saída `biotemperatura_termica` ·
+  `thermal_biotemperature`): média das temperaturas mensais limitadas a
+  0–30 °C, sem a correção por latitude, que limitava a BT em ~25 °C, não é
+  monotônica e tornava a região tropical inalcançável.
+  `biotemperatura_nivel_mar` passa a ser essa mesma fórmula com
+  T + 6 °C/km × altitude, e a fronteira subtropical/tropical passa a
+  BT0 ≥ 24 °C, sem margem; a regra difusa fica só nas fileiras frias
+  (1,68 · 3,36 · 6,72 · 13,44 °C). Na altitude 0 a faixa é sempre basal, e
+  subir a altitude nunca dá uma faixa mais quente. A BT corrigida de
+  Holdridge continua na saída `biotemperatura` e entra só na ETP e na razão
+  ETP/P (escolha do hexágono dentro da fileira).
+- O comportamento da 1.3.0 continua disponível com
+  `metodo_hexagono='centroide'` (`hex_method='nearest_centroid'`), para
+  análise de sensibilidade e comparação com mapas feitos pelo hexágono mais
+  próximo.
+
 ## [1.3.0] - 2026-12-06
 
 ### Adicionado

@@ -602,6 +602,7 @@ HOLDRIDGE_CRITICAL_LINE = 12 * 2 ** 0.5  # frost or critical temperature line, ~
 _HOLDRIDGE_IDS = np.array([k for k in _HOLDRIDGE_HEXAGONS if not 24 <= k <= 30])
 _HOLDRIDGE_CENTRES = np.log2(np.array([_HOLDRIDGE_HEXAGONS[k][1:] for k in _HOLDRIDGE_IDS],
                                       dtype=float)) + 0.5
+_HOLDRIDGE_HEX_METHODS = ('bands', 'nearest_centroid')
 
 
 
@@ -617,9 +618,12 @@ HOLDRIDGE_LAPSE_RATE = 6.0  # °C per km of elevation (Holdridge, 1967)
 # Lugo et al. (1999, Table 1), at the lowest vertex of each row of hexagons.
 _HOLDRIDGE_REGION_LIMITS = [1.5, 3.0, 6.0, 12.0, 24.0]
 _HOLDRIDGE_FUZZY_LIMITS = [1.68, 3.36, 6.72, 13.44, 26.89]
+# hex_method='bands': fuzzy only in the cold rows; subtropical/tropical at BT0 >= 24 °C.
+_HOLDRIDGE_FUZZY_LIMITS_BANDS = [1.68, 3.36, 6.72, 13.44, 24.0]
 _HOLDRIDGE_REGION_OF_ZONE = {1: 1, **{k: (2 if k <= 5 else 3 if k <= 10 else 4 if k <= 16 else
                                           5 if k <= 23 else 6 if k <= 30 else 7)
                                       for k in _HOLDRIDGE_HEXAGONS}}
+_HOLDRIDGE_ROW_OF_ID = np.array([_HOLDRIDGE_REGION_OF_ZONE[k] for k in _HOLDRIDGE_IDS])
 # Vegetation type of each zone: its name without the region (e.g. 'moist forest').
 HOLDRIDGE_TYPES = {k: HOLDRIDGE_ZONES[k][len(HOLDRIDGE_REGIONS[r]) + 1:]
                    for k, r in _HOLDRIDGE_REGION_OF_ZONE.items()}
@@ -632,6 +636,13 @@ def _holdridge_biotemperature(T, alat, correction_threshold):
         correction = np.where(T > correction_threshold, correction, 0.0)
     tbio = T - correction
     return np.where((tbio >= 0) & (tbio <= 30), tbio, 0.0).mean(0)
+
+
+def _holdridge_thermal_biotemperature(T):
+    """Thermal biotemperature: mean of the monthly temperatures limited to 0-30 °C
+    (below 0 counts as 0, above 30 as 30), without the latitude correction.
+    Monotonic in T, so the region (at sea level) and the belt use the same scale."""
+    return np.clip(T, 0.0, 30.0).mean(0)
 
 
 def _holdridge_row(bt, limits, warm_temperate):
@@ -658,38 +669,55 @@ def _holdridge_class_names(zone, region, belt):
 
 
 def holdridge_classification_grid(T, P, lat, PET=None, correction_threshold=24.0, frost=None,
-                                  elevation=None, fuzzy=True):
+                                  elevation=None, fuzzy=True, hex_method='bands'):
     """
-    Holdridge life zones (38 zones) for many locations: the hexagon of the
-    life zone chart whose centre is nearest to the location in the
-    logarithmic space of biotemperature, annual precipitation and PET ratio
-    (Holdridge, 1967; Lugo et al., 1999). With `elevation`, also the
-    latitudinal region and the altitudinal belt.
+    Holdridge life zones (38 zones) for many locations: the row of hexagons
+    of the life zone chart given by the temperature and, in that row, the
+    hexagon whose centre is nearest to the location in the logarithmic space
+    of annual precipitation and PET ratio (Holdridge, 1967; Lugo et al.,
+    1999). With `elevation`, also the latitudinal region and the altitudinal
+    belt.
 
     Biotemperature (BT): monthly temperatures corrected for latitude,
     t - 3|lat|/100 (t - 24)^2 in the months with t > `correction_threshold`
     (Holdridge, 1967); months outside 0-30 °C count as 0 and the sum is
     divided by 12. PET = 58.93 x BT (mm/year) and PET ratio = PET/P.
 
-    Classification: BT < 1.5 °C is polar desert. Otherwise the zone is the
-    hexagon with the smallest Euclidean distance between
-    (log2 BT, log2 P, log2 PET/P) and its centre, which lies half a log2 unit
-    above the lower guideline values of the hexagon (e.g. tropical moist
-    forest: BT 24-48 °C, P 2000-4000 mm, PET/P 0.5-1). The transitional
-    triangles of the chart go to the nearest hexagon. Warm temperate and
-    subtropical share the 12-24 °C hexagons: a location is subtropical if it
-    has no frost (`frost`) or, without frost data, if BT is at or above the
-    critical temperature line, 12 x sqrt(2) = 16.97 °C.
+    Thermal biotemperature (BTt), with `hex_method='bands'` (default): mean
+    of the monthly temperatures limited to 0-30 °C (below 0 counts as 0,
+    above 30 as 30), without the latitude correction. The correction caps BT
+    near 25 °C and is not monotonic, so with `hex_method='bands'` BTt (and
+    its sea-level value, BT0t) decides everything thermal, and the corrected
+    BT only enters PET and the PET ratio.
 
-    Altitudinal belts (Lugo et al., 1999): the sea-level biotemperature (BT0)
-    comes from the monthly temperatures raised by 6 °C per km of `elevation`.
-    The latitudinal region comes from BT0 and the belt from the actual BT
-    (nival < 1.5, alpine < 3, subalpine < 6, montane < 12, lower montane
+    Classification, with `hex_method='bands'`: BTt < 1.5 °C is polar
+    desert. Otherwise BTt gives the row of hexagons (subpolar 1.5-3, boreal
+    3-6, cool temperate 6-12, warm temperate or subtropical 12-24, tropical
+    >= 24 °C) and the zone is the hexagon of that row with the smallest
+    Euclidean distance between (log2 P, log2 PET/P) and its centre, which
+    lies half a log2 unit above the lower guideline values of the hexagon
+    (e.g. tropical moist forest: P 2000-4000 mm, PET/P 0.5-1). Warm temperate
+    and subtropical share the 12-24 °C hexagons: a location is subtropical
+    if it has no frost (`frost`) or, without frost data, if BTt is at or
+    above the critical temperature line, 12 x sqrt(2) = 16.97 °C.
+
+    Altitudinal belts (Lugo et al., 1999), with `hex_method='bands'`: BT0t is
+    BTt computed from the monthly temperatures raised by 6 °C per km of
+    `elevation`. The latitudinal region comes from BT0t and the belt from
+    BTt (nival < 1.5, alpine < 3, subalpine < 6, montane < 12, lower montane
     < 16.97 or with frost, premontane < 24 °C); when both fall in the same
-    row, the belt is basal and the name is that of the zone. With `fuzzy`
-    (default), BT0 only moves the region to a warmer row when it reaches
-    1.68, 3.36, 6.72, 13.44 or 26.89 °C (lowest vertex of each row of
+    row, the belt is basal and the name is that of the zone. At elevation 0
+    the belt is always basal, and a higher elevation never gives a warmer
+    belt. The region is tropical at BT0t >= 24 °C. With `fuzzy` (default),
+    BT0t only moves the region to a warmer row (up to the 12-24 °C row) when
+    it reaches 1.68, 3.36, 6.72 or 13.44 °C (lowest vertex of each row of
     hexagons), so a small elevation does not change the name.
+
+    With `hex_method='nearest_centroid'`, everything is as in version 1.3.0:
+    the corrected BT decides the row, the zone is the hexagon nearest in the
+    3D space (log2 BT, log2 P, log2 PET/P), which near the border between
+    rows may belong to another row than BT, BT0 is the corrected BT at sea
+    level and the fuzzy tropical limit is 26.89 °C.
 
     Parameters
     ----------
@@ -716,23 +744,41 @@ def holdridge_classification_grid(T, P, lat, PET=None, correction_threshold=24.0
         the full name (e.g. 'Tropical premontane moist forest').
     fuzzy : bool, optional
         Fuzzy rule of Lugo et al. (1999) for the region. Default True.
+    hex_method : {'bands', 'nearest_centroid'}, optional
+        'bands' (default): row of hexagons, region and belt by the thermal
+        biotemperature, hexagon in the row by P and PET/P, so the zone,
+        region and belt always agree. 'nearest_centroid': as in version
+        1.3.0 (for sensitivity analysis and comparison with the maps of
+        Leemans and Elsen).
 
     Returns
     -------
     dict of numpy.ndarray
         'id' (1-38, see HOLDRIDGE_ZONES; 0 = no data), 'class' (zone name,
         Holdridge, 1967), 'biotemperature' (°C), 'P_annual' and
-        'PET_annual' (mm) and 'PET_ratio' (PET/P). With `elevation`, also
-        'region' (1-7, see HOLDRIDGE_REGIONS), 'belt' (0-6, see
-        HOLDRIDGE_BELTS; 0 = basal) and 'sea_level_biotemperature' (°C).
+        'PET_annual' (mm) and 'PET_ratio' (PET/P); with
+        `hex_method='bands'`, also 'thermal_biotemperature' (BTt, °C). With
+        `elevation`, also 'region' (1-7, see HOLDRIDGE_REGIONS), 'belt' (0-6,
+        see HOLDRIDGE_BELTS; 0 = basal) and 'sea_level_biotemperature' (BT0t
+        with 'bands', corrected BT0 with 'nearest_centroid'; °C).
     """
+    if hex_method not in _HOLDRIDGE_HEX_METHODS:
+        raise ValueError(f"hex_method must be one of {_HOLDRIDGE_HEX_METHODS}, "
+                         f"not {hex_method!r}")
+    bands = hex_method == 'bands'
     T = _monthly(T, "T")
     P = _monthly(P, "P")
     shape = T.shape[1:]
     alat = np.abs(_spatial(lat, shape))
     valid = np.all(np.isfinite(T), axis=0) & np.all(np.isfinite(P), axis=0)
 
+    # Corrected BT (Holdridge, 1967): output, PET and PET ratio. With 'bands', the thermal
+    # BT (no latitude correction) decides the row of hexagons, the region and the belt.
     biotemp = _holdridge_biotemperature(T, alat, correction_threshold)
+    bt_thermal = _holdridge_thermal_biotemperature(T) if bands else biotemp
+    has_frost = None if frost is None else np.broadcast_to(np.asarray(frost, dtype=bool), shape)
+    subtropical = bt_thermal >= HOLDRIDGE_CRITICAL_LINE if has_frost is None else ~has_frost
+    row = _holdridge_row(bt_thermal, _HOLDRIDGE_REGION_LIMITS, ~subtropical)
 
     p_annual = P.sum(0)
     if PET is None:
@@ -749,24 +795,32 @@ def holdridge_classification_grid(T, P, lat, PET=None, correction_threshold=24.0
     point = np.stack([np.log2(np.maximum(biotemp, tiny)), np.log2(p_safe),
                       np.log2(np.maximum(ratio, tiny))], axis=-1)
     point = np.where(np.isfinite(point), point, 0.0)
-    dist = ((point[..., None, :] - _HOLDRIDGE_CENTRES) ** 2).sum(-1)
+    if bands:
+        # Only the hexagons of the BT row: distance in (log2 P, log2 PET/P).
+        dist = ((point[..., None, 1:] - _HOLDRIDGE_CENTRES[:, 1:]) ** 2).sum(-1)
+        # (the subtropical row 6 uses the warm temperate hexagons, row 5, then id + 7)
+        dist = np.where(_HOLDRIDGE_ROW_OF_ID == np.where(row == 6, 5, row)[..., None],
+                        dist, np.inf)
+    else:
+        dist = ((point[..., None, :] - _HOLDRIDGE_CENTRES) ** 2).sum(-1)
     zone = _HOLDRIDGE_IDS[np.argmin(dist, axis=-1)].astype(np.uint8)
 
-    has_frost = None if frost is None else np.broadcast_to(np.asarray(frost, dtype=bool), shape)
-    subtropical = biotemp >= HOLDRIDGE_CRITICAL_LINE if has_frost is None else ~has_frost
     zone = np.where((zone >= 17) & (zone <= 23) & subtropical, zone + 7, zone)
-    zone = np.where(biotemp < HOLDRIDGE_POLAR_LINE, 1, zone).astype(np.uint8)
+    zone = np.where(bt_thermal < HOLDRIDGE_POLAR_LINE, 1, zone).astype(np.uint8)
 
     extra = {}
     if elevation is not None:
         elev = _spatial(elevation, shape)
         valid &= np.isfinite(elev)
-        bt0 = _holdridge_biotemperature(T + HOLDRIDGE_LAPSE_RATE * np.nan_to_num(elev) / 1000,
-                                        alat, correction_threshold)
-        row = _holdridge_row(biotemp, _HOLDRIDGE_REGION_LIMITS, ~subtropical)
+        t0 = T + HOLDRIDGE_LAPSE_RATE * np.nan_to_num(elev) / 1000
+        bt0 = (_holdridge_thermal_biotemperature(t0) if bands else
+               _holdridge_biotemperature(t0, alat, correction_threshold))
         warm0 = bt0 < HOLDRIDGE_CRITICAL_LINE if has_frost is None else has_frost
-        row0 = _holdridge_row(bt0, _HOLDRIDGE_FUZZY_LIMITS if fuzzy else _HOLDRIDGE_REGION_LIMITS,
-                              warm0)
+        if not fuzzy:
+            limits0 = _HOLDRIDGE_REGION_LIMITS
+        else:
+            limits0 = _HOLDRIDGE_FUZZY_LIMITS_BANDS if bands else _HOLDRIDGE_FUZZY_LIMITS
+        row0 = _holdridge_row(bt0, limits0, warm0)
         region = np.where(valid, np.maximum(row, row0), 0).astype(np.uint8)
         belt = np.where(valid & (region > row), row, 0).astype(np.uint8)
         zone = np.where(valid, zone, 0).astype(np.uint8)
@@ -778,15 +832,16 @@ def holdridge_classification_grid(T, P, lat, PET=None, correction_threshold=24.0
         names = _labels(zone, HOLDRIDGE_ZONES).astype(str)
 
     nan = np.where(valid, 1.0, np.nan)
+    thermal = {'thermal_biotemperature': bt_thermal * nan} if bands else {}
     return {
-        'id': zone, 'class': names,
-        'biotemperature': biotemp * nan, 'P_annual': p_annual * nan,
-        'PET_annual': pet_annual * nan, 'PET_ratio': ratio * nan, **extra,
+        'id': zone, 'class': names, 'biotemperature': biotemp * nan, **thermal,
+        'P_annual': p_annual * nan, 'PET_annual': pet_annual * nan, 'PET_ratio': ratio * nan,
+        **extra,
     }
 
 
 def holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0, frost=None,
-                             elevation=None, fuzzy=True):
+                             elevation=None, fuzzy=True, hex_method='bands'):
     """
     Holdridge life zone of one location. See `holdridge_classification_grid`.
 
@@ -810,13 +865,15 @@ def holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0, fro
         'sea_level_biotemperature', and 'class' gets the full name.
     fuzzy : bool, optional
         Fuzzy rule of Lugo et al. (1999) for the region. Default True.
+    hex_method : {'bands', 'nearest_centroid'}, optional
+        'bands' (default) or 'nearest_centroid' (version 1.3.0).
 
     Returns
     -------
     dict
-        'id', 'class' (zone name), 'biotemperature', 'P_annual', 'PET_annual'
-        and 'PET_ratio' (and, with `elevation`, 'region', 'belt' and
-        'sea_level_biotemperature').
+        'id', 'class' (zone name), 'biotemperature', 'thermal_biotemperature'
+        (with 'bands'), 'P_annual', 'PET_annual' and 'PET_ratio' (and, with
+        `elevation`, 'region', 'belt' and 'sea_level_biotemperature').
 
     Examples
     --------
@@ -832,4 +889,4 @@ def holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0, fro
     """
     _single_site(T, P, PET)
     return _scalar(holdridge_classification_grid(T, P, lat, PET, correction_threshold, frost,
-                                                 elevation, fuzzy))
+                                                 elevation, fuzzy, hex_method))

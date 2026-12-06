@@ -153,7 +153,7 @@ Colunas (Thornthwaite & Mather, 1955; Frère & Popov, 1979):
 | `classificacao_koppen(T, P, lat)` (+ `_grade`) | `koppen_classification(T, P, lat)` (+ `_grid`) | — |
 | `classificacao_thornthwaite(P, ETP, lat, CAD=100.0)` (+ `_grade`) | `thornthwaite_classification(P, PET, lat, AWC=100.0)` (+ `_grid`) | — |
 | `classificacao_camargo(T, P, ETP, lat, CAD=100.0, tabela_termica='coerente')` (+ `_grade`) | `camargo_classification(T, P, PET, lat, AWC=100.0, thermal_table='consistent')` (+ `_grid`) | 'coerente' → 'consistent', 'literal' → 'literal' |
-| `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24.0, geada=None, altitude=None, regra_difusa=True)` (+ `_grade`) | `holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0, frost=None, elevation=None, fuzzy=True)` (+ `_grid`) | — |
+| `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24.0, geada=None, altitude=None, regra_difusa=True, metodo_hexagono='faixas')` (+ `_grade`) | `holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0, frost=None, elevation=None, fuzzy=True, hex_method='bands')` (+ `_grid`) | — |
 
 - Chaves do resultado: classe → class, descricao → description, umidade →
   moisture, subtipo → subtype, termica → thermal, concentracao →
@@ -173,7 +173,8 @@ Colunas (Thornthwaite & Mather, 1955; Frère & Popov, 1979):
 - No Holdridge, `class` é o nome original em inglês (Holdridge, 1967).
   A API em português continua devolvendo `classe` (em português) e
   `classe_en`. Parâmetros: geada → frost, altitude → elevation,
-  regra_difusa → fuzzy. Regiões e faixas: `HOLDRIDGE_REGIOES` /
+  regra_difusa → fuzzy, metodo_hexagono → hex_method ('faixas' → 'bands',
+  'centroide' → 'nearest_centroid'). Regiões e faixas: `HOLDRIDGE_REGIOES` /
   `HOLDRIDGE_REGIONS` e `HOLDRIDGE_FAIXAS` / `HOLDRIDGE_BELTS`.
 - As constantes públicas do módulo em português (`KOPPEN_CLASSES`,
   `TH_UMIDADE`, `HOLDRIDGE_ZONAS` etc.) continuam disponíveis.
