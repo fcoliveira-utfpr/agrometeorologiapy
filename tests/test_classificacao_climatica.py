@@ -160,3 +160,42 @@ def test_holdridge_precipitacao_e_linha_critica():
 def test_versao_local_rejeita_varios_locais():
     with pytest.raises(ValueError):
         amp.classificacao_koppen(np.zeros((12, 2)), np.zeros((12, 2)), -20)
+
+
+def test_holdridge_faixas_altitudinais():
+    # Perfil tropical (Lugo et al., 1999): BT0 = BT + 6 °C/km; região pela BT0 e faixa pela BT.
+    perfil = [(0, 27.0, 'Floresta seca tropical', 7, 0),
+              (1500, 18.0, 'Floresta úmida premontana tropical', 7, 6),
+              (2800, 10.2, 'Floresta muito úmida montana tropical', 7, 4),
+              (3800, 4.2, 'Floresta pluvial subalpina tropical', 7, 3),
+              (4700, 1.0, 'Nival tropical', 7, 1)]
+    for alt, bt, classe, regiao, faixa in perfil:
+        r = amp.classificacao_holdridge(np.full(12, bt), np.full(12, 1500 / 12), lat=0,
+                                        altitude=alt)
+        assert (r['classe'], r['regiao'], r['faixa']) == (classe, regiao, faixa)
+        assert r['biotemperatura_nivel_mar'] == pytest.approx(bt + 6.0 * alt / 1000)
+    r = amp.classificacao_holdridge(np.full(12, 15.0), np.full(12, 100.0), lat=0, altitude=1500)
+    assert r['classe'] == 'Floresta úmida montana baixa subtropical'
+    assert r['classe_en'] == 'Subtropical lower montane moist forest'
+    r = amp.classificacao_holdridge(np.full(12, 8.0), np.full(12, 150 / 12), lat=0, altitude=3000)
+    assert r['classe'] == 'Arbustal desértico montano subtropical'
+
+
+def test_holdridge_regra_difusa():
+    # Exemplo de Lugo et al. (1999): BT = 5,95 °C a 17 m (BT0 = 6,05 °C).
+    T, P = np.full(12, 5.95), np.full(12, 500 / 12)
+    r = amp.classificacao_holdridge(T, P, lat=0, altitude=17)
+    assert (r['classe'], r['regiao'], r['faixa']) == ('Floresta úmida boreal', 3, 0)
+    r = amp.classificacao_holdridge(T, P, lat=0, altitude=17, regra_difusa=False)
+    assert r['classe_en'] == 'Cool temperate subalpine moist forest'
+
+
+def test_holdridge_grade_com_altitude():
+    T = np.full((12, 3), 15.0)
+    P = np.full((12, 3), 100.0)
+    g = amp.classificacao_holdridge_grade(T, P, 0, altitude=np.array([0.0, 1500.0, np.nan]))
+    assert g['classe'].tolist() == ['Floresta úmida temperada quente',
+                                    'Floresta úmida montana baixa subtropical', '']
+    assert g['faixa'].tolist() == [0, 5, 0] and g['id'].tolist() == [21, 21, 0]
+    # sem altitude, as chaves não mudam
+    assert 'faixa' not in amp.classificacao_holdridge_grade(T, P, 0)

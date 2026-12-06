@@ -66,10 +66,12 @@ _CHAVES_CAMARGO = {'class': 'classe', 'description': 'descricao', 'thermal': 'te
                    'moisture': 'hidrica', 'dry_season': 'estacao_seca', 'T_annual': 'T_anual',
                    'T_coldest': 'T_mes_frio', 'DEF_annual': 'DEF_anual', 'SUR_annual': 'EXC_anual'}
 _CHAVES_HOLDRIDGE = {'class': 'classe_en', 'biotemperature': 'biotemperatura', 'P_annual': 'P_anual',
-                     'PET_annual': 'ETP_anual', 'PET_ratio': 'razao_ETP'}
+                     'PET_annual': 'ETP_anual', 'PET_ratio': 'razao_ETP', 'region': 'regiao',
+                     'belt': 'faixa', 'sea_level_biotemperature': 'biotemperatura_nivel_mar'}
 _ETP_CAD = {'ETP': 'PET', 'CAD': 'AWC'}
 _CAMARGO = {**_ETP_CAD, 'tabela_termica': 'thermal_table'}
-_HOLDRIDGE = {'ETP': 'PET', 'limiar_correcao': 'correction_threshold', 'geada': 'frost'}
+_HOLDRIDGE = {'ETP': 'PET', 'limiar_correcao': 'correction_threshold', 'geada': 'frost',
+              'altitude': 'elevation', 'regra_difusa': 'fuzzy'}
 _TABELA_TERMICA = {'thermal_table': {'coerente': 'consistent'}}
 
 
@@ -87,13 +89,59 @@ def _descricao_camargo(saida, kw):
     return saida
 
 
+# Regiões latitudinais e faixas altitudinais: (masculino, feminino), para concordar com
+# o tipo de vegetação ("Deserto alpino", "Floresta úmida alpina").
+HOLDRIDGE_REGIOES = {1: "Polar", 2: "Subpolar", 3: "Boreal", 4: "Temperado frio",
+                     5: "Temperado quente", 6: "Subtropical", 7: "Tropical"}
+HOLDRIDGE_FAIXAS = {0: "basal", 1: "nival", 2: "alpino", 3: "subalpino", 4: "montano",
+                    5: "montano baixo", 6: "premontano"}
+_REGIAO_MF = {1: ("polar", "polar"), 2: ("subpolar", "subpolar"), 3: ("boreal", "boreal"),
+              4: ("temperado frio", "temperada fria"), 5: ("temperado quente", "temperada quente"),
+              6: ("subtropical", "subtropical"), 7: ("tropical", "tropical")}
+_FAIXA_MF = {2: ("alpino", "alpina"), 3: ("subalpino", "subalpina"), 4: ("montano", "montana"),
+             5: ("montano baixo", "montana baixa"), 6: ("premontano", "premontana")}
+_FEMININOS = ("Floresta", "Estepe", "Tundra")
+
+
+def _tipo_holdridge(zona):
+    """Tipo de vegetação da zona (nome sem a região) e se é feminino."""
+    nome = HOLDRIDGE_ZONAS[zona]
+    regiao = _en._HOLDRIDGE_REGION_OF_ZONE[zona]
+    for sufixo in _REGIAO_MF[regiao]:
+        if nome.endswith(" " + sufixo):
+            nome = nome[:-len(sufixo) - 1]
+            break
+    return nome, nome.startswith(_FEMININOS)
+
+
+def _nome_holdridge(zona, regiao, faixa):
+    if zona == 0:
+        return ''
+    if faixa == 0:
+        return HOLDRIDGE_ZONAS[zona]
+    if faixa == 1:
+        return f"Nival {_REGIAO_MF[regiao][0]}"
+    tipo, fem = _tipo_holdridge(zona)
+    return f"{tipo} {_FAIXA_MF[faixa][fem]} {_REGIAO_MF[regiao][fem]}"
+
+
 def _zona_holdridge(saida, kw):
     """Põe 'classe' (nome em português) antes de 'classe_en', como na API original."""
     zona = saida['id']
+    regiao = saida.get('regiao')
+    faixa = saida.get('faixa')
     if isinstance(zona, np.ndarray):
-        classe = _labels(zona, HOLDRIDGE_ZONAS).astype(str)
-    else:
+        if faixa is None:
+            classe = _labels(zona, HOLDRIDGE_ZONAS).astype(str)
+        else:
+            classe = np.array([_nome_holdridge(z, r, f) for z, r, f in
+                               zip(zona.ravel().tolist(), regiao.ravel().tolist(),
+                                   faixa.ravel().tolist())], dtype=object)
+            classe = classe.astype(str).reshape(zona.shape)
+    elif faixa is None:
         classe = HOLDRIDGE_ZONAS.get(zona, '')
+    else:
+        classe = _nome_holdridge(zona, regiao, faixa)
     ordem = {'id': zona, 'classe': classe}
     ordem.update((k, v) for k, v in saida.items() if k != 'id')
     return ordem
@@ -333,7 +381,8 @@ classificacao_holdridge_grade = _traduzir(
     Zonas de vida de Holdridge (38 zonas) para muitos locais: o hexágono do
     diagrama de zonas de vida cujo centro fica mais perto do local no espaço
     logarítmico de biotemperatura, precipitação anual e razão de
-    evapotranspiração potencial (Holdridge, 1967; Lugo et al., 1999).
+    evapotranspiração potencial (Holdridge, 1967; Lugo et al., 1999). Com
+    `altitude`, também a região latitudinal e a faixa altitudinal.
 
     Biotemperatura (BT): temperaturas mensais corrigidas pela latitude,
     t - 3|lat|/100 (t - 24)^2 nos meses com t > `limiar_correcao`
@@ -349,6 +398,16 @@ classificacao_holdridge_grade = _traduzir(
     e subtropical dividem os hexágonos de 12-24 °C: o local é subtropical se
     não tem geada (`geada`) ou, sem esse dado, se BT fica na linha crítica de
     temperatura, 12 x raiz(2) = 16,97 °C, ou acima dela.
+
+    Faixas altitudinais (Lugo et al., 1999): a biotemperatura ao nível do mar
+    (BT0) vem das temperaturas mensais somadas de 6 °C por km de `altitude`.
+    A região latitudinal sai de BT0 e a faixa sai da BT real (nival < 1,5,
+    alpina < 3, subalpina < 6, montana < 12, montana baixa < 16,97 ou com
+    geada, premontana < 24 °C); se as duas caem na mesma fileira, a faixa é
+    basal e o nome é o da zona. Com `regra_difusa` (padrão), BT0 só leva a
+    região a uma fileira mais quente quando chega a 1,68, 3,36, 6,72, 13,44
+    ou 26,89 °C (vértice inferior de cada fileira de hexágonos), para que uma
+    altitude pequena não mude o nome.
 
     Parâmetros
     ----------
@@ -368,7 +427,13 @@ classificacao_holdridge_grade = _traduzir(
         True onde ocorre geada (ex.: média de um ou mais dias de geada por
         ano, como em Lugo et al., 1999). Separa temperado quente (com geada)
         de subtropical (sem geada). Se None (padrão), usa a linha crítica de
-        temperatura, 16,97 °C de biotemperatura.
+        temperatura, 16,97 °C de biotemperatura (de BT0, para a região).
+    altitude : float ou array_like, opcional
+        Altitude, em m. Se informada, acrescenta a região latitudinal, a
+        faixa altitudinal e a biotemperatura ao nível do mar, e 'classe'
+        recebe o nome completo (ex.: 'Floresta úmida premontana tropical').
+    regra_difusa : bool, opcional
+        Regra "fuzzy" de Lugo et al. (1999) para a região. Padrão True.
 
     Retorna
     -------
@@ -376,7 +441,9 @@ classificacao_holdridge_grade = _traduzir(
         'id' (1-38, ver HOLDRIDGE_ZONAS; 0 = sem dado), 'classe' (nome da
         zona em português), 'classe_en' (nome original em inglês),
         'biotemperatura' (°C), 'P_anual' e 'ETP_anual' (mm) e
-        'razao_ETP' (ETP/P).
+        'razao_ETP' (ETP/P). Com `altitude`, também 'regiao' (1-7, ver
+        HOLDRIDGE_REGIOES), 'faixa' (0-6, ver HOLDRIDGE_FAIXAS; 0 = basal) e
+        'biotemperatura_nivel_mar' (°C).
     """)
 
 
@@ -402,10 +469,28 @@ classificacao_holdridge = _traduzir(
     geada : bool, opcional
         True se o local tem geada (temperado quente), False se não tem
         (subtropical). Se None, usa a linha crítica de temperatura (16,97 °C).
+    altitude : float, opcional
+        Altitude, em m. Se informada, acrescenta 'regiao', 'faixa' e
+        'biotemperatura_nivel_mar', e 'classe' recebe o nome completo.
+    regra_difusa : bool, opcional
+        Regra "fuzzy" de Lugo et al. (1999) para a região. Padrão True.
 
     Retorna
     -------
     dict
         'id', 'classe' (nome da zona), 'classe_en', 'biotemperatura', 'P_anual',
-        'ETP_anual' e 'razao_ETP'.
+        'ETP_anual' e 'razao_ETP' (e, com `altitude`, 'regiao', 'faixa' e
+        'biotemperatura_nivel_mar').
+
+    Exemplos
+    --------
+    Exemplo de Lugo et al. (1999): BT = 5,95 °C a 17 m, onde BT0 = 6,05 °C.
+    A regra difusa mantém o local na região boreal (faixa basal):
+
+    >>> r = classificacao_holdridge([5.95] * 12, [500 / 12] * 12, 0, altitude=17)
+    >>> r['classe'], r['faixa']
+    ('Floresta úmida boreal', 0)
+    >>> classificacao_holdridge([5.95] * 12, [500 / 12] * 12, 0, altitude=17,
+    ...                         regra_difusa=False)['classe']
+    'Floresta úmida subalpina temperada fria'
     """)

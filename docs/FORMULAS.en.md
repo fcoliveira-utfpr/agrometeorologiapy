@@ -1028,7 +1028,7 @@ those of the original system.
   `T_annual`, `T_coldest`, `DEF_annual`, `SUR_annual` (plus `description` in
   the single-site version, e.g. `'Subtropical perhumid'`)
 
-### `holdridge_classification(T, P, lat, PET=None, correction_threshold=24, frost=None)` · `holdridge_classification_grid(...)` · pt: `classificacao_holdridge`
+### `holdridge_classification(T, P, lat, PET=None, correction_threshold=24, frost=None, elevation=None, fuzzy=True)` · `holdridge_classification_grid(...)` · pt: `classificacao_holdridge`
 Holdridge (1967) life zones: the 38 zones of the original chart, the polar
 one and 37 hexagons, assigned by the nearest hexagon, as in Lugo et al.
 (1999). Biotemperature:
@@ -1103,6 +1103,39 @@ are split by frost or by the 16.97 °C line):
 | 37 | Tropical wet forest | 24–48 | 4000–8000 | 0.25–0.5 |
 | 38 | Tropical rain forest | 24–48 | 8000–16000 | 0.125–0.25 |
 
+**Altitudinal belts** (with `elevation`; Lugo et al., 1999). The
+sea-level biotemperature $BT_0$ comes from the monthly temperatures raised
+by 6 °C per km of elevation $z$ (Holdridge, 1967), with the same formula as
+$BT$:
+
+```math
+t_{0,m} = t_m + 6{.}0 \cdot \frac{z}{1000}
+```
+
+The latitudinal region comes from $BT_0$ and the altitudinal belt from
+$BT$, on the same scale of rows:
+
+| Row | $BT$ (°C) | Latitudinal region ($BT_0$) | Altitudinal belt ($BT$) |
+|---|---|---|---|
+| 1 | < 1.5 | polar | nival |
+| 2 | 1.5–3 | subpolar | alpine |
+| 3 | 3–6 | boreal | subalpine |
+| 4 | 6–12 | cool temperate | montane |
+| 5 | 12–24, with frost or < 16.97 | warm temperate | lower montane |
+| 6 | 12–24, no frost or ≥ 16.97 | subtropical | premontane |
+| 7 | ≥ 24 | tropical | — |
+
+If the row of $BT_0$ is warmer than that of $BT$, the name joins region,
+belt and vegetation type (from the hexagon), e.g. "Tropical premontane
+moist forest" or "Subtropical lower montane moist forest"; in row 1 the
+name is the region + "nival". If both rows match, the belt is basal and the
+name is that of the zone. With `fuzzy=True` (default), $BT_0$ only moves to
+the next row when it reaches 1.68, 3.36, 6.72, 13.44 or 26.89 °C (lowest
+vertex of each row of hexagons; Lugo et al., 1999, Table 1). So a location
+with $BT$ = 5.95 °C at 17 m ($BT_0$ = 6.05 °C) stays "Boreal moist forest"
+instead of "Cool temperate subalpine moist forest". The `id` is always that
+of the hexagon.
+
 **Where:**
 - `T` — monthly mean temperature, in °C
 - `P` — monthly precipitation, in mm/month
@@ -1112,8 +1145,13 @@ are split by frost or by the 16.97 °C line):
   correction applies, in °C (default 24; `None` corrects every month)
 - `frost` — `True` where frost occurs (warm temperate), `False` where it
   does not (subtropical); `None` uses the 16.97 °C critical line
+- `elevation` — elevation ($z$), in m (optional; turns on the altitudinal
+  belts)
+- `fuzzy` — fuzzy rule of Lugo et al. (1999) for the region (default `True`)
 - return — `id` (1–38), `class` (zone name, as in the source),
-  `biotemperature` (°C), `P_annual`, `PET_annual` (mm) and `PET_ratio`.
+  `biotemperature` (°C), `P_annual`, `PET_annual` (mm) and `PET_ratio`;
+  with `elevation`, also `region` (1–7), `belt` (0 = basal, 1–6 as in the
+  table) and `sea_level_biotemperature` (°C).
   The Portuguese API returns `classe` (name in Portuguese) and `classe_en`
 
 **References:** Alvares, C. A.; Stape, J. L.; Sentelhas, P. C.; Gonçalves,

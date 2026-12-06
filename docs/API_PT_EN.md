@@ -153,14 +153,16 @@ Colunas (Thornthwaite & Mather, 1955; Frère & Popov, 1979):
 | `classificacao_koppen(T, P, lat)` (+ `_grade`) | `koppen_classification(T, P, lat)` (+ `_grid`) | — |
 | `classificacao_thornthwaite(P, ETP, lat, CAD=100.0)` (+ `_grade`) | `thornthwaite_classification(P, PET, lat, AWC=100.0)` (+ `_grid`) | — |
 | `classificacao_camargo(T, P, ETP, lat, CAD=100.0, tabela_termica='coerente')` (+ `_grade`) | `camargo_classification(T, P, PET, lat, AWC=100.0, thermal_table='consistent')` (+ `_grid`) | 'coerente' → 'consistent', 'literal' → 'literal' |
-| `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24.0, geada=None)` (+ `_grade`) | `holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0, frost=None)` (+ `_grid`) | — |
+| `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24.0, geada=None, altitude=None, regra_difusa=True)` (+ `_grade`) | `holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0, frost=None, elevation=None, fuzzy=True)` (+ `_grid`) | — |
 
 - Chaves do resultado: classe → class, descricao → description, umidade →
   moisture, subtipo → subtype, termica → thermal, concentracao →
   concentration, hidrica → moisture, estacao_seca → dry_season, T_anual →
   T_annual, T_mes_frio → T_coldest, ETP_anual → PET_annual, DEF_anual →
   DEF_annual, EXC_anual → SUR_annual, ETP_verao_pct → PET_summer_pct,
-  biotemperatura → biotemperature, P_anual → P_annual, razao_ETP → PET_ratio.
+  biotemperatura → biotemperature, P_anual → P_annual, razao_ETP → PET_ratio,
+  regiao → region, faixa → belt, biotemperatura_nivel_mar →
+  sea_level_biotemperature.
 - Os códigos das classes (Cfa, B2rB'4a', ST-PU...) não mudam. As descrições
   (`description`) ficam em inglês no núcleo e em português na API em
   português, com os termos de Thornthwaite (1948) (Perhumid, Humid, Moist
@@ -170,7 +172,9 @@ Colunas (Thornthwaite & Mather, 1955; Frère & Popov, 1979):
   Dry, Monsoonal, Subhumid, Humid, Perhumid, Extremely humid.
 - No Holdridge, `class` é o nome original em inglês (Holdridge, 1967).
   A API em português continua devolvendo `classe` (em português) e
-  `classe_en`.
+  `classe_en`. Parâmetros: geada → frost, altitude → elevation,
+  regra_difusa → fuzzy. Regiões e faixas: `HOLDRIDGE_REGIOES` /
+  `HOLDRIDGE_REGIONS` e `HOLDRIDGE_FAIXAS` / `HOLDRIDGE_BELTS`.
 - As constantes públicas do módulo em português (`KOPPEN_CLASSES`,
   `TH_UMIDADE`, `HOLDRIDGE_ZONAS` etc.) continuam disponíveis.
 

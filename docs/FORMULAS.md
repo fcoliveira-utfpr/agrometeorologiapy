@@ -976,7 +976,7 @@ deficiência: v (verão), o (outono), i (inverno) ou p (primavera).
   `T_anual`, `T_mes_frio`, `DEF_anual`, `EXC_anual` (e `descricao`, na versão
   de um local)
 
-### `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24, geada=None)` · `classificacao_holdridge_grade(...)`
+### `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24, geada=None, altitude=None, regra_difusa=True)` · `classificacao_holdridge_grade(...)`
 Zonas de vida de Holdridge (1967): 38 zonas do diagrama original, a polar e
 37 hexágonos, atribuídas pelo hexágono mais próximo, como em Lugo et al.
 (1999). Biotemperatura:
@@ -1051,6 +1051,39 @@ subtropical se separam pela geada ou pela linha de 16,97 °C):
 | 37 | Floresta muito úmida tropical | Tropical wet forest | 24–48 | 4000–8000 | 0,25–0,5 |
 | 38 | Floresta pluvial tropical | Tropical rain forest | 24–48 | 8000–16000 | 0,125–0,25 |
 
+**Faixas altitudinais** (com `altitude`; Lugo et al., 1999). A
+biotemperatura ao nível do mar $BT_0$ vem das temperaturas mensais somadas
+de 6 °C por km de altitude $z$ (Holdridge, 1967), com a mesma fórmula de
+$BT$:
+
+```math
+t_{0,m} = t_m + 6{,}0 \cdot \frac{z}{1000}
+```
+
+A região latitudinal sai de $BT_0$ e a faixa altitudinal sai de $BT$, na
+mesma escala de fileiras:
+
+| Fileira | $BT$ (°C) | Região latitudinal ($BT_0$) | Faixa altitudinal ($BT$) |
+|---|---|---|---|
+| 1 | < 1,5 | polar | nival |
+| 2 | 1,5–3 | subpolar | alpina |
+| 3 | 3–6 | boreal | subalpina |
+| 4 | 6–12 | temperada fria | montana |
+| 5 | 12–24, com geada ou < 16,97 | temperada quente | montana baixa |
+| 6 | 12–24, sem geada ou ≥ 16,97 | subtropical | premontana |
+| 7 | ≥ 24 | tropical | — |
+
+Se a fileira de $BT_0$ é mais quente que a de $BT$, o nome junta tipo de
+vegetação (do hexágono), faixa e região, como "Floresta úmida premontana
+tropical" ou "Floresta úmida montana baixa subtropical"; na fileira 1, o
+nome é "Nival" + região. Se as duas fileiras coincidem, a faixa é basal e
+o nome é o da zona. Com `regra_difusa=True` (padrão), $BT_0$ só passa para a
+fileira seguinte quando chega a 1,68; 3,36; 6,72; 13,44 ou 26,89 °C (vértice
+inferior de cada fileira de hexágonos; Lugo et al., 1999, Tab. 1). Assim,
+um local com $BT$ = 5,95 °C a 17 m ($BT_0$ = 6,05 °C) fica "Floresta úmida
+boreal", e não "Floresta úmida subalpina temperada fria". O `id` é sempre o
+do hexágono.
+
 **Onde:**
 - `T` — temperatura média mensal, em °C
 - `P` — precipitação mensal, em mm/mês
@@ -1060,9 +1093,14 @@ subtropical se separam pela geada ou pela linha de 16,97 °C):
   latitude, em °C (padrão 24; `None` corrige todos os meses)
 - `geada` — `True` onde há geada (temperado quente), `False` onde não há
   (subtropical); `None` usa a linha crítica de 16,97 °C
+- `altitude` — altitude ($z$), em m (opcional; ativa as faixas altitudinais)
+- `regra_difusa` — regra "fuzzy" de Lugo et al. (1999) para a região
+  (padrão `True`)
 - retorno — `id` (1–38), `classe` (nome da zona em português), `classe_en`
   (nome original em inglês, como na fonte),
-  `biotemperatura` (°C), `P_anual`, `ETP_anual` (mm) e `razao_ETP`
+  `biotemperatura` (°C), `P_anual`, `ETP_anual` (mm) e `razao_ETP`; com
+  `altitude`, também `regiao` (1–7), `faixa` (0 = basal, 1–6 como na
+  tabela) e `biotemperatura_nivel_mar` (°C)
 
 **Referências:** Alvares, C. A.; Stape, J. L.; Sentelhas, P. C.; Gonçalves,
 J. L. M.; Sparovek, G. (2013) Köppen's climate classification map for Brazil,

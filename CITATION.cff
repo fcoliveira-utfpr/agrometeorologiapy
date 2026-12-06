@@ -20,7 +20,7 @@ authors:
 repository-code: "https://github.com/fcoliveira-utfpr/agrometeorologiapy"
 url: "https://pypi.org/project/agrometeorologiapy/"
 license: BSD-3-Clause
-version: 1.2.0
+version: 1.3.0
 date-released: "2026-12-06"
 keywords:
   - agrometeorology

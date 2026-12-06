@@ -2,6 +2,24 @@
 
 ## [Não lançado]
 
+## [1.3.0] - 2026-12-06
+
+### Adicionado
+- **Faixas altitudinais de Holdridge** (Lugo et al., 1999): com o novo
+  parâmetro `altitude` (`elevation`), `classificacao_holdridge` calcula a
+  biotemperatura ao nível do mar (6 °C/km), a região latitudinal e a faixa
+  altitudinal (nival, alpina, subalpina, montana, montana baixa,
+  premontana ou basal), com o nome completo da zona (ex.: "Floresta úmida
+  premontana tropical"). Novas saídas `regiao`, `faixa` e
+  `biotemperatura_nivel_mar` (`region`, `belt`,
+  `sea_level_biotemperature`), regra "fuzzy" de Lugo et al. (1999) em
+  `regra_difusa` (`fuzzy`) e constantes `HOLDRIDGE_REGIOES`/`HOLDRIDGE_FAIXAS`
+  (`HOLDRIDGE_REGIONS`/`HOLDRIDGE_BELTS`). Sem `altitude`, nada muda.
+
+### Corrigido
+- `parametros_gama` (`gamma_parameters`) devolve `float` do Python, e não
+  `numpy.float64` (doctests iguais no NumPy 1 e 2).
+
 ### Alterado
 - Requer Python 3.10 ou mais novo (o 3.9 saiu de suporte em outubro de
   2025 e não está mais disponível nos executores do GitHub Actions); CI

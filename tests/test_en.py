@@ -90,6 +90,9 @@ def test_climate_classification():
     assert list(hd) == ['id', 'class', 'biotemperature', 'P_annual', 'PET_annual', 'PET_ratio']
     g = agm.holdridge_classification_grid(np.array([TMEAN, TMEAN]).T, np.array([P, P]).T, -23.3)
     assert g['class'].tolist() == ['Subtropical moist forest'] * 2
+    hd = agm.holdridge_classification([18.0] * 12, [125.0] * 12, 0, elevation=1500)
+    assert hd['class'] == 'Tropical premontane moist forest'
+    assert (hd['region'], hd['belt']) == (7, 6)
 
 
 def test_crop_yield():
