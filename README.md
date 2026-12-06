@@ -45,7 +45,7 @@ Portuguese API at the top level of the package (see
 pip install agrometeorologiapy
 ```
 
-Requires Python 3.9+, NumPy and pandas.
+Requires Python 3.10+, NumPy and pandas.
 
 ## Interactive tutorial
 

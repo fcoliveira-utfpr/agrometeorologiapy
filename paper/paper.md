@@ -127,7 +127,7 @@ from course material (for example, the extraterrestrial radiation and
 Hargreaves solar radiation of a given day, the temperature corrections of
 the Agro-Ecological Zone model, and the potential and attainable yield of
 a worked course example), run as unit tests and doctests in continuous
-integration on Python 3.9 to 3.12 with NumPy 1 and 2. The documentation
+integration on Python 3.10 to 3.12 with NumPy 1 and 2. The documentation
 includes the formula, variables and units of every function, an API
 reference generated from the docstrings, and a guided tutorial, in English
 and in Portuguese, that runs every function on a single coherent scenario

@@ -2,6 +2,11 @@
 
 ## [Não lançado]
 
+### Alterado
+- Requer Python 3.10 ou mais novo (o 3.9 saiu de suporte em outubro de
+  2025 e não está mais disponível nos executores do GitHub Actions); CI
+  testa 3.10 a 3.12.
+
 ## [1.2.0] - 2026-12-06
 
 ### Alterado
