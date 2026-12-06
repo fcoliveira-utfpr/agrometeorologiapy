@@ -22,8 +22,10 @@ TH_CONCENTRACAO = _en.TH_CONCENTRATION
 CAMARGO_TERMICA = _en.CAMARGO_THERMAL
 CAMARGO_HIDRICA = _en.CAMARGO_MOISTURE
 CAMARGO_ESTACAO_SECA = _en.CAMARGO_DRY_SEASON  # verão, outono, inverno, primavera
-HOLDRIDGE_ZONAS_EN = _en.HOLDRIDGE_ZONES  # nomes originais (Jungkunst et al., 2021, Tab. 1)
+HOLDRIDGE_ZONAS_EN = _en.HOLDRIDGE_ZONES  # nomes originais (Holdridge, 1967)
 FATOR_ETP_HOLDRIDGE = _en.HOLDRIDGE_PET_FACTOR  # mm/ano por °C de biotemperatura (Holdridge, 1967)
+LINHA_POLAR_HOLDRIDGE = _en.HOLDRIDGE_POLAR_LINE  # °C de biotemperatura
+LINHA_CRITICA_HOLDRIDGE = _en.HOLDRIDGE_CRITICAL_LINE  # linha de geada, 12 x raiz(2) = 16,97 °C
 
 # Nomes em português.
 TH_UMIDADE_NOMES = {1: "Superúmido", 2: "Úmido", 3: "Úmido", 4: "Úmido", 5: "Úmido",
@@ -36,25 +38,25 @@ CAMARGO_TERMICA_NOMES = {1: 'Glacial', 2: 'Frio', 3: 'Frio moderado', 4: 'Temper
 CAMARGO_HIDRICA_NOMES = {1: 'Desértico', 2: 'Árido', 3: 'Seco', 4: 'Monçônico', 5: 'Subúmido',
                          6: 'Úmido', 7: 'Superúmido', 8: 'Extremamente úmido'}
 HOLDRIDGE_ZONAS = {
-    1: "Gelo polar", 2: "Deserto polar",
-    3: "Tundra seca subpolar", 4: "Tundra úmida subpolar", 5: "Tundra muito úmida subpolar",
-    6: "Tundra pluvial subpolar",
-    7: "Deserto boreal", 8: "Arbustal seco boreal", 9: "Floresta úmida boreal",
-    10: "Floresta muito úmida boreal", 11: "Floresta pluvial boreal",
-    12: "Deserto temperado frio", 13: "Arbustal desértico temperado frio",
-    14: "Estepe temperada fria", 15: "Floresta úmida temperada fria",
-    16: "Floresta muito úmida temperada fria", 17: "Floresta pluvial temperada fria",
-    18: "Deserto temperado quente", 19: "Arbustal desértico temperado quente",
-    20: "Estepe espinhosa temperada quente", 21: "Floresta seca temperada quente",
-    22: "Floresta úmida temperada quente", 23: "Floresta muito úmida temperada quente",
-    24: "Floresta pluvial temperada quente",
-    25: "Deserto subtropical", 26: "Arbustal desértico subtropical",
-    27: "Estepe espinhosa subtropical", 28: "Floresta seca subtropical",
-    29: "Floresta úmida subtropical", 30: "Floresta muito úmida subtropical",
-    31: "Floresta pluvial subtropical",
-    32: "Deserto tropical", 33: "Arbustal desértico tropical", 34: "Estepe espinhosa tropical",
-    35: "Floresta muito seca tropical", 36: "Floresta seca tropical", 37: "Floresta úmida tropical",
-    38: "Floresta muito úmida tropical",
+    1: "Deserto polar",
+    2: "Tundra seca subpolar", 3: "Tundra úmida subpolar", 4: "Tundra muito úmida subpolar",
+    5: "Tundra pluvial subpolar",
+    6: "Deserto boreal", 7: "Arbustal seco boreal", 8: "Floresta úmida boreal",
+    9: "Floresta muito úmida boreal", 10: "Floresta pluvial boreal",
+    11: "Deserto temperado frio", 12: "Arbustal desértico temperado frio",
+    13: "Estepe temperada fria", 14: "Floresta úmida temperada fria",
+    15: "Floresta muito úmida temperada fria", 16: "Floresta pluvial temperada fria",
+    17: "Deserto temperado quente", 18: "Arbustal desértico temperado quente",
+    19: "Estepe espinhosa temperada quente", 20: "Floresta seca temperada quente",
+    21: "Floresta úmida temperada quente", 22: "Floresta muito úmida temperada quente",
+    23: "Floresta pluvial temperada quente",
+    24: "Deserto subtropical", 25: "Arbustal desértico subtropical",
+    26: "Bosque espinhoso subtropical", 27: "Floresta seca subtropical",
+    28: "Floresta úmida subtropical", 29: "Floresta muito úmida subtropical",
+    30: "Floresta pluvial subtropical",
+    31: "Deserto tropical", 32: "Arbustal desértico tropical", 33: "Bosque espinhoso tropical",
+    34: "Floresta muito seca tropical", 35: "Floresta seca tropical", 36: "Floresta úmida tropical",
+    37: "Floresta muito úmida tropical", 38: "Floresta pluvial tropical",
 }
 
 _CHAVES = {'class': 'classe', 'description': 'descricao', 'moisture': 'umidade', 'subtype': 'subtipo',
@@ -67,7 +69,7 @@ _CHAVES_HOLDRIDGE = {'class': 'classe_en', 'biotemperature': 'biotemperatura', '
                      'PET_annual': 'ETP_anual', 'PET_ratio': 'razao_ETP'}
 _ETP_CAD = {'ETP': 'PET', 'CAD': 'AWC'}
 _CAMARGO = {**_ETP_CAD, 'tabela_termica': 'thermal_table'}
-_HOLDRIDGE = {'ETP': 'PET', 'limiar_correcao': 'correction_threshold'}
+_HOLDRIDGE = {'ETP': 'PET', 'limiar_correcao': 'correction_threshold', 'geada': 'frost'}
 _TABELA_TERMICA = {'thermal_table': {'coerente': 'consistent'}}
 
 
@@ -328,12 +330,25 @@ classificacao_holdridge_grade = _traduzir(
     colunas_saida=_CHAVES_HOLDRIDGE,
     pos=_zona_holdridge,
     doc="""
-    Zonas de vida de Holdridge (38 zonas) para muitos locais, pela
-    biotemperatura e pela razão de evapotranspiração potencial (ETP/P).
+    Zonas de vida de Holdridge (38 zonas) para muitos locais: o hexágono do
+    diagrama de zonas de vida cujo centro fica mais perto do local no espaço
+    logarítmico de biotemperatura, precipitação anual e razão de
+    evapotranspiração potencial (Holdridge, 1967; Lugo et al., 1999).
 
-    Biotemperatura: média das temperaturas mensais corrigidas pela
-    latitude, t - 3|lat|/100 (t - 24)^2 nos meses com t > `limiar_correcao`,
-    e limitadas a [0, 30] °C.
+    Biotemperatura (BT): temperaturas mensais corrigidas pela latitude,
+    t - 3|lat|/100 (t - 24)^2 nos meses com t > `limiar_correcao`
+    (Holdridge, 1967); meses fora de 0-30 °C contam como 0 e a soma é
+    dividida por 12. ETP = 58,93 x BT (mm/ano) e razão = ETP/P.
+
+    Classificação: BT < 1,5 °C é deserto polar. Fora disso, a zona é o
+    hexágono com a menor distância euclidiana entre
+    (log2 BT, log2 P, log2 ETP/P) e o seu centro, que fica meia unidade de
+    log2 acima dos limites inferiores do hexágono (ex.: floresta úmida
+    tropical: BT 24-48 °C, P 2000-4000 mm, ETP/P 0,5-1). Os triângulos de
+    transição do diagrama vão para o hexágono mais próximo. Temperado quente
+    e subtropical dividem os hexágonos de 12-24 °C: o local é subtropical se
+    não tem geada (`geada`) ou, sem esse dado, se BT fica na linha crítica de
+    temperatura, 12 x raiz(2) = 16,97 °C, ou acima dela.
 
     Parâmetros
     ----------
@@ -342,13 +357,18 @@ classificacao_holdridge_grade = _traduzir(
     P : array_like, formato (12, ...)
         Precipitação mensal, em mm/mês.
     lat : float ou array_like
-        Latitude, em graus.
+        Latitude, em graus (0 desliga a correção por latitude).
     ETP : array_like, formato (12, ...), opcional
         ETP mensal, em mm/mês (ex.: Penman-Monteith). Se None (padrão), usa
         a ETP de Holdridge: 58,93 x biotemperatura (mm/ano).
     limiar_correcao : float ou None, opcional
         Temperatura mensal (°C) acima da qual se aplica a correção por
         latitude. Padrão 24 (Holdridge, 1967). None aplica a todos os meses.
+    geada : bool ou array_like de bool, opcional
+        True onde ocorre geada (ex.: média de um ou mais dias de geada por
+        ano, como em Lugo et al., 1999). Separa temperado quente (com geada)
+        de subtropical (sem geada). Se None (padrão), usa a linha crítica de
+        temperatura, 16,97 °C de biotemperatura.
 
     Retorna
     -------
@@ -379,6 +399,9 @@ classificacao_holdridge = _traduzir(
         ETP mensal, em mm/mês. Se None, usa 58,93 x biotemperatura.
     limiar_correcao : float ou None, opcional
         Limiar (°C) da correção por latitude. Padrão 24.
+    geada : bool, opcional
+        True se o local tem geada (temperado quente), False se não tem
+        (subtropical). Se None, usa a linha crítica de temperatura (16,97 °C).
 
     Retorna
     -------

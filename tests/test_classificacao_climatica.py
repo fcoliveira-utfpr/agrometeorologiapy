@@ -122,6 +122,41 @@ def test_holdridge_correcao_por_latitude():
     assert r['biotemperatura'] == pytest.approx((18.4 * 6 + 10.4 * 6) / 12)
 
 
+
+def test_holdridge_biotemperatura_meses_acima_de_30_contam_zero():
+    # Holdridge (1967): meses fora de 0-30 °C contam como 0 (não são limitados a 30).
+    T = np.array([32.0] * 3 + [26.0] * 9)
+    r = amp.classificacao_holdridge(T, np.full(12, 100.0), lat=0)
+    assert r['biotemperatura'] == pytest.approx(26.0 * 9 / 12)
+
+
+def test_holdridge_centros_dos_hexagonos():
+    # O centro de cada hexágono (meia unidade de log2 acima dos limites inferiores)
+    # cai na própria zona.
+    from agrometeorologiapy.en.climate_classification import _HOLDRIDGE_HEXAGONS
+    for zona, (_, bt, p, _r) in _HOLDRIDGE_HEXAGONS.items():
+        bt_c = min(bt * 2 ** 0.5, 27.0)  # BT acima de 30 vira 0; 27 °C segue na faixa tropical
+        geada = (zona <= 23) if 17 <= zona <= 30 else None
+        r = amp.classificacao_holdridge(np.full(12, bt_c), np.full(12, p * 2 ** 0.5 / 12),
+                                        lat=0, geada=geada)
+        assert r['id'] == zona, (zona, r['classe'])
+
+
+def test_holdridge_precipitacao_e_linha_critica():
+    # A chuva entra na distância: com a mesma ETP/P, mais BT e mais chuva mudam a zona.
+    r = amp.classificacao_holdridge(np.full(12, 27.0), np.full(12, 9000 / 12), lat=0)
+    assert r['classe_en'] == 'Tropical rain forest'
+    # Linha crítica de temperatura: 12 x raiz(2) = 16,97 °C.
+    r = amp.classificacao_holdridge(np.full(12, 16.5), np.full(12, 1400 / 12), lat=0)
+    assert r['classe_en'] == 'Warm temperate moist forest'
+    r = amp.classificacao_holdridge(np.full(12, 17.5), np.full(12, 1400 / 12), lat=0)
+    assert r['classe_en'] == 'Subtropical moist forest'
+    # Com dado de geada, a geada decide.
+    r = amp.classificacao_holdridge(np.full(12, 17.5), np.full(12, 1400 / 12), lat=0, geada=True)
+    assert r['classe_en'] == 'Warm temperate moist forest'
+    assert amp.classificacao_holdridge(np.full(12, 1.0), np.full(12, 20.0), lat=80)['id'] == 1
+
+
 def test_versao_local_rejeita_varios_locais():
     with pytest.raises(ValueError):
         amp.classificacao_koppen(np.zeros((12, 2)), np.zeros((12, 2)), -20)

@@ -1028,22 +1028,80 @@ those of the original system.
   `T_annual`, `T_coldest`, `DEF_annual`, `SUR_annual` (plus `description` in
   the single-site version, e.g. `'Subtropical perhumid'`)
 
-### `holdridge_classification(T, P, lat, PET=None, correction_threshold=24)` · `holdridge_classification_grid(...)` · pt: `classificacao_holdridge`
-Holdridge life zones (38 zones; numbering and names from Jungkunst et al.,
-2021, based on Leemans, 1990). Biotemperature:
+### `holdridge_classification(T, P, lat, PET=None, correction_threshold=24, frost=None)` · `holdridge_classification_grid(...)` · pt: `classificacao_holdridge`
+Holdridge (1967) life zones: the 38 zones of the original chart, the polar
+one and 37 hexagons, assigned by the nearest hexagon, as in Lugo et al.
+(1999). Biotemperature:
 
 ```math
-t^*_m = t_m - \frac{3\,|\phi|}{100}\,(t_m - 24)^2 \;\;(\text{if } t_m > 24\ °C), \qquad BT = \overline{\min(\max(t^*_m, 0), 30)}
+t^*_m = t_m - \frac{3\,|\phi|}{100}\,(t_m - 24)^2 \;\;(\text{if } t_m > 24\ °C), \qquad BT = \frac{1}{12}\sum_{m=1}^{12} \begin{cases} t^*_m & 0 \le t^*_m \le 30 \\ 0 & \text{otherwise} \end{cases}
 ```
 
 ```math
 PET_{annual} = 58{.}93 \cdot BT \qquad R = \frac{PET_{annual}}{P_{annual}}
 ```
 
-The zone comes from combining the biotemperature belt (polar < 1.5;
-subpolar < 3; boreal < 6; cool temperate < 12; warm temperate < 18;
-subtropical < 24; tropical ≥ 24 °C) with the humidity province, in ranges of
-$R$ that double at each class (0.125; 0.25; 0.5; 1; 2; 4; 8; 16; 32).
+With $BT < 1.5$ °C the zone is polar desert. Otherwise each hexagon $k$ of
+the chart is given by the lower limits of its biotemperature ($BT_k$: 1.5;
+3; 6; 12; 24 °C), precipitation ($P_k$: 62.5; 125; …; 8000 mm) and ratio
+($R_k$: 0.125; 0.25; …; 16) ranges, and the zone is the one with the
+nearest centre in log₂ space:
+
+```math
+d_k^2 = \left(\log_2 BT - \log_2 BT_k - \tfrac12\right)^2 + \left(\log_2 P_{annual} - \log_2 P_k - \tfrac12\right)^2 + \left(\log_2 R - \log_2 R_k - \tfrac12\right)^2
+```
+
+E.g. tropical moist forest has $BT_k = 24$, $P_k = 2000$ and $R_k = 0.5$
+(ranges 24–48 °C, 2000–4000 mm and 0.5–1). The transitional triangles of
+the chart go to the nearest hexagon. Warm temperate and subtropical share
+the same hexagons (12–24 °C): a location is subtropical if it has no frost
+(`frost=False`) or, without frost data, if $BT \ge 12\sqrt{2} = 16.97$ °C
+(critical temperature line).
+
+Zones (`HOLDRIDGE_ZONES`), with the ranges of each hexagon (the centre
+lies in the middle of each range, in log₂; warm temperate and subtropical
+are split by frost or by the 16.97 °C line):
+
+| id | Zone | BT (°C) | P (mm) | PET/P |
+|---|---|---|---|---|
+| 1 | Polar desert | < 1.5 | — | — |
+| 2 | Subpolar dry tundra | 1.5–3 | 62.5–125 | 1–2 |
+| 3 | Subpolar moist tundra | 1.5–3 | 125–250 | 0.5–1 |
+| 4 | Subpolar wet tundra | 1.5–3 | 250–500 | 0.25–0.5 |
+| 5 | Subpolar rain tundra | 1.5–3 | 500–1000 | 0.125–0.25 |
+| 6 | Boreal desert | 3–6 | 62.5–125 | 2–4 |
+| 7 | Boreal dry scrub | 3–6 | 125–250 | 1–2 |
+| 8 | Boreal moist forest | 3–6 | 250–500 | 0.5–1 |
+| 9 | Boreal wet forest | 3–6 | 500–1000 | 0.25–0.5 |
+| 10 | Boreal rain forest | 3–6 | 1000–2000 | 0.125–0.25 |
+| 11 | Cool temperate desert | 6–12 | 62.5–125 | 4–8 |
+| 12 | Cool temperate desert scrub | 6–12 | 125–250 | 2–4 |
+| 13 | Cool temperate steppe | 6–12 | 250–500 | 1–2 |
+| 14 | Cool temperate moist forest | 6–12 | 500–1000 | 0.5–1 |
+| 15 | Cool temperate wet forest | 6–12 | 1000–2000 | 0.25–0.5 |
+| 16 | Cool temperate rain forest | 6–12 | 2000–4000 | 0.125–0.25 |
+| 17 | Warm temperate desert | 12–24 | 62.5–125 | 8–16 |
+| 18 | Warm temperate desert scrub | 12–24 | 125–250 | 4–8 |
+| 19 | Warm temperate thorn steppe | 12–24 | 250–500 | 2–4 |
+| 20 | Warm temperate dry forest | 12–24 | 500–1000 | 1–2 |
+| 21 | Warm temperate moist forest | 12–24 | 1000–2000 | 0.5–1 |
+| 22 | Warm temperate wet forest | 12–24 | 2000–4000 | 0.25–0.5 |
+| 23 | Warm temperate rain forest | 12–24 | 4000–8000 | 0.125–0.25 |
+| 24 | Subtropical desert | 12–24 | 62.5–125 | 8–16 |
+| 25 | Subtropical desert scrub | 12–24 | 125–250 | 4–8 |
+| 26 | Subtropical thorn woodland | 12–24 | 250–500 | 2–4 |
+| 27 | Subtropical dry forest | 12–24 | 500–1000 | 1–2 |
+| 28 | Subtropical moist forest | 12–24 | 1000–2000 | 0.5–1 |
+| 29 | Subtropical wet forest | 12–24 | 2000–4000 | 0.25–0.5 |
+| 30 | Subtropical rain forest | 12–24 | 4000–8000 | 0.125–0.25 |
+| 31 | Tropical desert | 24–48 | 62.5–125 | 16–32 |
+| 32 | Tropical desert scrub | 24–48 | 125–250 | 8–16 |
+| 33 | Tropical thorn woodland | 24–48 | 250–500 | 4–8 |
+| 34 | Tropical very dry forest | 24–48 | 500–1000 | 2–4 |
+| 35 | Tropical dry forest | 24–48 | 1000–2000 | 1–2 |
+| 36 | Tropical moist forest | 24–48 | 2000–4000 | 0.5–1 |
+| 37 | Tropical wet forest | 24–48 | 4000–8000 | 0.25–0.5 |
+| 38 | Tropical rain forest | 24–48 | 8000–16000 | 0.125–0.25 |
 
 **Where:**
 - `T` — monthly mean temperature, in °C
@@ -1052,6 +1110,8 @@ $R$ that double at each class (0.125; 0.25; 0.5; 1; 2; 4; 8; 16; 32).
 - `PET` — monthly PET, in mm/month (optional; if `None`, uses $58{.}93 \cdot BT$)
 - `correction_threshold` — monthly temperature above which the latitude
   correction applies, in °C (default 24; `None` corrects every month)
+- `frost` — `True` where frost occurs (warm temperate), `False` where it
+  does not (subtropical); `None` uses the 16.97 °C critical line
 - return — `id` (1–38), `class` (zone name, as in the source),
   `biotemperature` (°C), `P_annual`, `PET_annual` (mm) and `PET_ratio`.
   The Portuguese API returns `classe` (name in Portuguese) and `classe_en`
@@ -1067,7 +1127,10 @@ doi:[10.5194/hess-11-1633-2007](https://doi.org/10.5194/hess-11-1633-2007) · Th
 *Geogr. Rev.* 38:55–94 · Camargo, A. P. (1991) · Maluf, J. R. T. (2000)
 *Rev. Bras. Agrometeorol.* 8:141–150 · Aparecido, L. E. O. et al. (2016)
 *Ciênc. Agrotec.* 40:405–417 · Holdridge, L. R. (1967) *Life zone ecology* ·
-Jungkunst, H. F. et al. (2021) *J. Plant Nutr. Soil Sci.* 184:5–11
+Lugo, A. E.; Brown, S. L.; Dodson, R.; Smith, T. S.; Shugart, H. H. (1999)
+The Holdridge life zones of the conterminous United States in relation to
+ecosystem mapping, *J. Biogeogr.* 26(5):1025–1038,
+doi:[10.1046/j.1365-2699.1999.00329.x](https://doi.org/10.1046/j.1365-2699.1999.00329.x)
 
 ---
 

@@ -976,22 +976,80 @@ deficiência: v (verão), o (outono), i (inverno) ou p (primavera).
   `T_anual`, `T_mes_frio`, `DEF_anual`, `EXC_anual` (e `descricao`, na versão
   de um local)
 
-### `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24)` · `classificacao_holdridge_grade(...)`
-Zonas de vida de Holdridge (38 zonas; numeração e nomes de Jungkunst et al.,
-2021, a partir de Leemans, 1990). Biotemperatura:
+### `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24, geada=None)` · `classificacao_holdridge_grade(...)`
+Zonas de vida de Holdridge (1967): 38 zonas do diagrama original, a polar e
+37 hexágonos, atribuídas pelo hexágono mais próximo, como em Lugo et al.
+(1999). Biotemperatura:
 
 ```math
-t^*_m = t_m - \frac{3\,|\phi|}{100}\,(t_m - 24)^2 \;\;(\text{se } t_m > 24\ °C), \qquad BT = \overline{\min(\max(t^*_m, 0), 30)}
+t^*_m = t_m - \frac{3\,|\phi|}{100}\,(t_m - 24)^2 \;\;(\text{se } t_m > 24\ °C), \qquad BT = \frac{1}{12}\sum_{m=1}^{12} \begin{cases} t^*_m & 0 \le t^*_m \le 30 \\ 0 & \text{caso contrário} \end{cases}
 ```
 
 ```math
 ETP_{anual} = 58{,}93 \cdot BT \qquad R = \frac{ETP_{anual}}{P_{anual}}
 ```
 
-A zona sai da combinação da faixa de biotemperatura (polar < 1,5; subpolar
-< 3; boreal < 6; temperado frio < 12; temperado quente < 18; subtropical
-< 24; tropical ≥ 24 °C) com a província de umidade, em faixas de $R$ que
-dobram a cada classe (0,125; 0,25; 0,5; 1; 2; 4; 8; 16; 32).
+Com $BT < 1{,}5$ °C a zona é deserto polar. Fora disso, cada hexágono $k$
+do diagrama é definido pelos limites inferiores das suas faixas de
+biotemperatura ($BT_k$: 1,5; 3; 6; 12; 24 °C), precipitação ($P_k$: 62,5;
+125; …; 8000 mm) e razão ($R_k$: 0,125; 0,25; …; 16), e a zona é a do
+centro mais próximo no espaço log₂:
+
+```math
+d_k^2 = \left(\log_2 BT - \log_2 BT_k - \tfrac12\right)^2 + \left(\log_2 P_{anual} - \log_2 P_k - \tfrac12\right)^2 + \left(\log_2 R - \log_2 R_k - \tfrac12\right)^2
+```
+
+Ex.: a floresta úmida tropical tem $BT_k = 24$, $P_k = 2000$ e
+$R_k = 0{,}5$ (faixas 24–48 °C, 2000–4000 mm e 0,5–1). Os triângulos de
+transição do diagrama ficam com o hexágono mais próximo. Temperado quente
+e subtropical dividem os mesmos hexágonos (12–24 °C): o local é
+subtropical se não tem geada (`geada=False`) ou, sem esse dado, se
+$BT \ge 12\sqrt{2} = 16{,}97$ °C (linha crítica de temperatura).
+
+Zonas (`HOLDRIDGE_ZONAS`, `HOLDRIDGE_ZONAS_EN`), com as faixas de cada hexágono
+(o centro fica no meio de cada faixa, em log₂; temperado quente e
+subtropical se separam pela geada ou pela linha de 16,97 °C):
+
+| id | Zona | Nome original | BT (°C) | P (mm) | ETP/P |
+|---|---|---|---|---|---|
+| 1 | Deserto polar | Polar desert | < 1,5 | — | — |
+| 2 | Tundra seca subpolar | Subpolar dry tundra | 1,5–3 | 62,5–125 | 1–2 |
+| 3 | Tundra úmida subpolar | Subpolar moist tundra | 1,5–3 | 125–250 | 0,5–1 |
+| 4 | Tundra muito úmida subpolar | Subpolar wet tundra | 1,5–3 | 250–500 | 0,25–0,5 |
+| 5 | Tundra pluvial subpolar | Subpolar rain tundra | 1,5–3 | 500–1000 | 0,125–0,25 |
+| 6 | Deserto boreal | Boreal desert | 3–6 | 62,5–125 | 2–4 |
+| 7 | Arbustal seco boreal | Boreal dry scrub | 3–6 | 125–250 | 1–2 |
+| 8 | Floresta úmida boreal | Boreal moist forest | 3–6 | 250–500 | 0,5–1 |
+| 9 | Floresta muito úmida boreal | Boreal wet forest | 3–6 | 500–1000 | 0,25–0,5 |
+| 10 | Floresta pluvial boreal | Boreal rain forest | 3–6 | 1000–2000 | 0,125–0,25 |
+| 11 | Deserto temperado frio | Cool temperate desert | 6–12 | 62,5–125 | 4–8 |
+| 12 | Arbustal desértico temperado frio | Cool temperate desert scrub | 6–12 | 125–250 | 2–4 |
+| 13 | Estepe temperada fria | Cool temperate steppe | 6–12 | 250–500 | 1–2 |
+| 14 | Floresta úmida temperada fria | Cool temperate moist forest | 6–12 | 500–1000 | 0,5–1 |
+| 15 | Floresta muito úmida temperada fria | Cool temperate wet forest | 6–12 | 1000–2000 | 0,25–0,5 |
+| 16 | Floresta pluvial temperada fria | Cool temperate rain forest | 6–12 | 2000–4000 | 0,125–0,25 |
+| 17 | Deserto temperado quente | Warm temperate desert | 12–24 | 62,5–125 | 8–16 |
+| 18 | Arbustal desértico temperado quente | Warm temperate desert scrub | 12–24 | 125–250 | 4–8 |
+| 19 | Estepe espinhosa temperada quente | Warm temperate thorn steppe | 12–24 | 250–500 | 2–4 |
+| 20 | Floresta seca temperada quente | Warm temperate dry forest | 12–24 | 500–1000 | 1–2 |
+| 21 | Floresta úmida temperada quente | Warm temperate moist forest | 12–24 | 1000–2000 | 0,5–1 |
+| 22 | Floresta muito úmida temperada quente | Warm temperate wet forest | 12–24 | 2000–4000 | 0,25–0,5 |
+| 23 | Floresta pluvial temperada quente | Warm temperate rain forest | 12–24 | 4000–8000 | 0,125–0,25 |
+| 24 | Deserto subtropical | Subtropical desert | 12–24 | 62,5–125 | 8–16 |
+| 25 | Arbustal desértico subtropical | Subtropical desert scrub | 12–24 | 125–250 | 4–8 |
+| 26 | Bosque espinhoso subtropical | Subtropical thorn woodland | 12–24 | 250–500 | 2–4 |
+| 27 | Floresta seca subtropical | Subtropical dry forest | 12–24 | 500–1000 | 1–2 |
+| 28 | Floresta úmida subtropical | Subtropical moist forest | 12–24 | 1000–2000 | 0,5–1 |
+| 29 | Floresta muito úmida subtropical | Subtropical wet forest | 12–24 | 2000–4000 | 0,25–0,5 |
+| 30 | Floresta pluvial subtropical | Subtropical rain forest | 12–24 | 4000–8000 | 0,125–0,25 |
+| 31 | Deserto tropical | Tropical desert | 24–48 | 62,5–125 | 16–32 |
+| 32 | Arbustal desértico tropical | Tropical desert scrub | 24–48 | 125–250 | 8–16 |
+| 33 | Bosque espinhoso tropical | Tropical thorn woodland | 24–48 | 250–500 | 4–8 |
+| 34 | Floresta muito seca tropical | Tropical very dry forest | 24–48 | 500–1000 | 2–4 |
+| 35 | Floresta seca tropical | Tropical dry forest | 24–48 | 1000–2000 | 1–2 |
+| 36 | Floresta úmida tropical | Tropical moist forest | 24–48 | 2000–4000 | 0,5–1 |
+| 37 | Floresta muito úmida tropical | Tropical wet forest | 24–48 | 4000–8000 | 0,25–0,5 |
+| 38 | Floresta pluvial tropical | Tropical rain forest | 24–48 | 8000–16000 | 0,125–0,25 |
 
 **Onde:**
 - `T` — temperatura média mensal, em °C
@@ -1000,6 +1058,8 @@ dobram a cada classe (0,125; 0,25; 0,5; 1; 2; 4; 8; 16; 32).
 - `ETP` — ETP mensal, em mm/mês (opcional; se `None`, usa $58{,}93 \cdot BT$)
 - `limiar_correcao` — temperatura mensal acima da qual se corrige pela
   latitude, em °C (padrão 24; `None` corrige todos os meses)
+- `geada` — `True` onde há geada (temperado quente), `False` onde não há
+  (subtropical); `None` usa a linha crítica de 16,97 °C
 - retorno — `id` (1–38), `classe` (nome da zona em português), `classe_en`
   (nome original em inglês, como na fonte),
   `biotemperatura` (°C), `P_anual`, `ETP_anual` (mm) e `razao_ETP`
@@ -1015,7 +1075,10 @@ doi:[10.5194/hess-11-1633-2007](https://doi.org/10.5194/hess-11-1633-2007) · Th
 *Geogr. Rev.* 38:55–94 · Camargo, A. P. (1991) · Maluf, J. R. T. (2000)
 *Rev. Bras. Agrometeorol.* 8:141–150 · Aparecido, L. E. O. et al. (2016)
 *Ciênc. Agrotec.* 40:405–417 · Holdridge, L. R. (1967) *Life zone ecology* ·
-Jungkunst, H. F. et al. (2021) *J. Plant Nutr. Soil Sci.* 184:5–11
+Lugo, A. E.; Brown, S. L.; Dodson, R.; Smith, T. S.; Shugart, H. H. (1999)
+The Holdridge life zones of the conterminous United States in relation to
+ecosystem mapping, *J. Biogeogr.* 26(5):1025–1038,
+doi:[10.1046/j.1365-2699.1999.00329.x](https://doi.org/10.1046/j.1365-2699.1999.00329.x)
 
 ---
 

@@ -153,7 +153,7 @@ Colunas (Thornthwaite & Mather, 1955; Frère & Popov, 1979):
 | `classificacao_koppen(T, P, lat)` (+ `_grade`) | `koppen_classification(T, P, lat)` (+ `_grid`) | — |
 | `classificacao_thornthwaite(P, ETP, lat, CAD=100.0)` (+ `_grade`) | `thornthwaite_classification(P, PET, lat, AWC=100.0)` (+ `_grid`) | — |
 | `classificacao_camargo(T, P, ETP, lat, CAD=100.0, tabela_termica='coerente')` (+ `_grade`) | `camargo_classification(T, P, PET, lat, AWC=100.0, thermal_table='consistent')` (+ `_grid`) | 'coerente' → 'consistent', 'literal' → 'literal' |
-| `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24.0)` (+ `_grade`) | `holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0)` (+ `_grid`) | — |
+| `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24.0, geada=None)` (+ `_grade`) | `holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0, frost=None)` (+ `_grid`) | — |
 
 - Chaves do resultado: classe → class, descricao → description, umidade →
   moisture, subtipo → subtype, termica → thermal, concentracao →
@@ -168,7 +168,7 @@ Colunas (Thornthwaite & Mather, 1955; Frère & Popov, 1979):
   Microthermal, Tundra, Frost) e, no Camargo, Glacial, Cold, Moderately cold,
   Temperate, Subtemperate, Subtropical, Tropical, Equatorial / Desert, Arid,
   Dry, Monsoonal, Subhumid, Humid, Perhumid, Extremely humid.
-- No Holdridge, `class` é o nome original em inglês (Jungkunst et al., 2021).
+- No Holdridge, `class` é o nome original em inglês (Holdridge, 1967).
   A API em português continua devolvendo `classe` (em português) e
   `classe_en`.
 - As constantes públicas do módulo em português (`KOPPEN_CLASSES`,

@@ -90,7 +90,8 @@ Mather [@thornthwaite1955] with an equilibrium initial storage; the crop
 water balance with the water requirement satisfaction index [@frere1979];
 the climate classifications of Köppen-Geiger [@kottek2006; @alvares2013],
 Thornthwaite [@thornthwaite1948], Camargo modified by Maluf
-[@aparecido2016] and Holdridge [@holdridge1967], for single sites and for
+[@aparecido2016] and the Holdridge life zones, assigned by the nearest
+hexagon of the original chart [@holdridge1967; @lugo1999], for single sites and for
 whole rasters; sowing and maturity dates from accumulated growing degree
 days; and the FAO Agro-Ecological Zone model [@doorenbos1979], with
 potential yield accumulated over daily, dekadal or monthly periods and

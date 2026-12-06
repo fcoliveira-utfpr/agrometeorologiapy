@@ -558,55 +558,73 @@ def camargo_classification(T, P, PET, lat, AWC=100.0, thermal_table='consistent'
 
 
 # ---------------------------------------------------------------------------
-# Holdridge life zones (38 zones; Leemans, 1990; Jungkunst et al., 2021)
+# Holdridge life zones (Holdridge, 1967; Lugo et al., 1999)
 # ---------------------------------------------------------------------------
-# Original names (Jungkunst et al., 2021, Table 1).
-HOLDRIDGE_ZONES = {
-    1: "Polar ice", 2: "Polar desert",
-    3: "Subpolar dry tundra", 4: "Subpolar moist tundra", 5: "Subpolar wet tundra",
-    6: "Subpolar rain tundra",
-    7: "Boreal desert", 8: "Boreal dry bush", 9: "Boreal moist forest", 10: "Boreal wet forest",
-    11: "Boreal rain forest",
-    12: "Cool temperate desert", 13: "Cool temperate desert bush", 14: "Cool temperate steppe",
-    15: "Cool temperate moist forest", 16: "Cool temperate wet forest",
-    17: "Cool temperate rain forest",
-    18: "Warm temperate desert", 19: "Warm temperate desert bush", 20: "Warm temperate thorn steppe",
-    21: "Warm temperate dry forest", 22: "Warm temperate moist forest",
-    23: "Warm temperate wet forest", 24: "Warm temperate rain forest",
-    25: "Subtropical desert", 26: "Subtropical desert bush", 27: "Subtropical thorn steppe",
-    28: "Subtropical dry forest", 29: "Subtropical moist forest", 30: "Subtropical wet forest",
-    31: "Subtropical rain forest",
-    32: "Tropical desert", 33: "Tropical desert bush", 34: "Tropical thorn steppe",
-    35: "Tropical very dry forest", 36: "Tropical dry forest", 37: "Tropical moist forest",
-    38: "Tropical wet forest",
+# Zones of the life zone chart, numbered from the polar region to the tropics and,
+# within each latitudinal region, from desert to rain forest. Each hexagon is
+# given by the lower guideline values of its biotemperature (°C), annual
+# precipitation (mm) and PET ratio; its centre lies half a log2 unit above
+# each of them (e.g. tropical moist forest: BT 24-48, P 2000-4000, PET/P 0.5-1).
+_HOLDRIDGE_HEXAGONS = {
+    # id: (name, BT_min, P_min, PET_ratio_min)
+    2: ("Subpolar dry tundra", 1.5, 62.5, 1), 3: ("Subpolar moist tundra", 1.5, 125, 0.5),
+    4: ("Subpolar wet tundra", 1.5, 250, 0.25), 5: ("Subpolar rain tundra", 1.5, 500, 0.125),
+    6: ("Boreal desert", 3, 62.5, 2), 7: ("Boreal dry scrub", 3, 125, 1),
+    8: ("Boreal moist forest", 3, 250, 0.5), 9: ("Boreal wet forest", 3, 500, 0.25),
+    10: ("Boreal rain forest", 3, 1000, 0.125),
+    11: ("Cool temperate desert", 6, 62.5, 4), 12: ("Cool temperate desert scrub", 6, 125, 2),
+    13: ("Cool temperate steppe", 6, 250, 1), 14: ("Cool temperate moist forest", 6, 500, 0.5),
+    15: ("Cool temperate wet forest", 6, 1000, 0.25),
+    16: ("Cool temperate rain forest", 6, 2000, 0.125),
+    17: ("Warm temperate desert", 12, 62.5, 8), 18: ("Warm temperate desert scrub", 12, 125, 4),
+    19: ("Warm temperate thorn steppe", 12, 250, 2), 20: ("Warm temperate dry forest", 12, 500, 1),
+    21: ("Warm temperate moist forest", 12, 1000, 0.5),
+    22: ("Warm temperate wet forest", 12, 2000, 0.25),
+    23: ("Warm temperate rain forest", 12, 4000, 0.125),
+    24: ("Subtropical desert", 12, 62.5, 8), 25: ("Subtropical desert scrub", 12, 125, 4),
+    26: ("Subtropical thorn woodland", 12, 250, 2), 27: ("Subtropical dry forest", 12, 500, 1),
+    28: ("Subtropical moist forest", 12, 1000, 0.5), 29: ("Subtropical wet forest", 12, 2000, 0.25),
+    30: ("Subtropical rain forest", 12, 4000, 0.125),
+    31: ("Tropical desert", 24, 62.5, 16), 32: ("Tropical desert scrub", 24, 125, 8),
+    33: ("Tropical thorn woodland", 24, 250, 4), 34: ("Tropical very dry forest", 24, 500, 2),
+    35: ("Tropical dry forest", 24, 1000, 1), 36: ("Tropical moist forest", 24, 2000, 0.5),
+    37: ("Tropical wet forest", 24, 4000, 0.25), 38: ("Tropical rain forest", 24, 8000, 0.125),
 }
+HOLDRIDGE_ZONES = {1: "Polar desert", **{k: v[0] for k, v in _HOLDRIDGE_HEXAGONS.items()}}
 
-# (biotemperature class, minimum and maximum PET/P class, zone). Each thermal band starts at
-# a different PET/P ratio (Jungkunst et al., 2021, Fig. 1); values beyond the ends fall in the
-# extreme zone of the band.
-_HOLDRIDGE_TABLE = [
-    (2, 1, 6, 3), (2, 7, 7, 4), (2, 8, 8, 5), (2, 9, 10, 6),
-    (3, 1, 5, 7), (3, 6, 6, 8), (3, 7, 7, 9), (3, 8, 8, 10), (3, 9, 10, 11),
-    (4, 1, 4, 12), (4, 5, 5, 13), (4, 6, 6, 14), (4, 7, 7, 15), (4, 8, 8, 16), (4, 9, 10, 17),
-    (5, 1, 3, 18), (5, 4, 4, 19), (5, 5, 5, 20), (5, 6, 6, 21), (5, 7, 7, 22), (5, 8, 8, 23),
-    (5, 9, 10, 24),
-    (6, 1, 3, 25), (6, 4, 4, 26), (6, 5, 5, 27), (6, 6, 6, 28), (6, 7, 7, 29), (6, 8, 8, 30),
-    (6, 9, 10, 31),
-    (7, 1, 2, 32), (7, 3, 3, 33), (7, 4, 4, 34), (7, 5, 5, 35), (7, 6, 6, 36), (7, 7, 7, 37),
-    (7, 8, 10, 38),
-]
+HOLDRIDGE_PET_FACTOR = 58.93     # mm/year per °C of biotemperature (Holdridge, 1967)
+HOLDRIDGE_POLAR_LINE = 1.5       # °C of biotemperature; below it, polar desert
+HOLDRIDGE_CRITICAL_LINE = 12 * 2 ** 0.5  # frost or critical temperature line, ~16.97 °C
 
-HOLDRIDGE_PET_FACTOR = 58.93  # mm/year per °C of biotemperature (Holdridge, 1967)
+# Warm temperate and subtropical zones share the same hexagons (BT 12-24 °C); the
+# frost (critical temperature) line decides between them. The distance is
+# computed over the warm temperate ids; the subtropical id is id + 7.
+_HOLDRIDGE_IDS = np.array([k for k in _HOLDRIDGE_HEXAGONS if not 24 <= k <= 30])
+_HOLDRIDGE_CENTRES = np.log2(np.array([_HOLDRIDGE_HEXAGONS[k][1:] for k in _HOLDRIDGE_IDS],
+                                      dtype=float)) + 0.5
 
 
-def holdridge_classification_grid(T, P, lat, PET=None, correction_threshold=24.0):
+def holdridge_classification_grid(T, P, lat, PET=None, correction_threshold=24.0, frost=None):
     """
-    Holdridge life zones (38 zones) for many locations, from the
-    biotemperature and the potential evapotranspiration ratio (PET/P).
+    Holdridge life zones (38 zones) for many locations: the hexagon of the
+    life zone chart whose centre is nearest to the location in the
+    logarithmic space of biotemperature, annual precipitation and PET ratio
+    (Holdridge, 1967; Lugo et al., 1999).
 
-    Biotemperature: mean of the monthly temperatures corrected for
-    latitude, t - 3|lat|/100 (t - 24)^2 in the months with
-    t > `correction_threshold`, and clipped to [0, 30] °C.
+    Biotemperature (BT): monthly temperatures corrected for latitude,
+    t - 3|lat|/100 (t - 24)^2 in the months with t > `correction_threshold`
+    (Holdridge, 1967); months outside 0-30 °C count as 0 and the sum is
+    divided by 12. PET = 58.93 x BT (mm/year) and PET ratio = PET/P.
+
+    Classification: BT < 1.5 °C is polar desert. Otherwise the zone is the
+    hexagon with the smallest Euclidean distance between
+    (log2 BT, log2 P, log2 PET/P) and its centre, which lies half a log2 unit
+    above the lower guideline values of the hexagon (e.g. tropical moist
+    forest: BT 24-48 °C, P 2000-4000 mm, PET/P 0.5-1). The transitional
+    triangles of the chart go to the nearest hexagon. Warm temperate and
+    subtropical share the 12-24 °C hexagons: a location is subtropical if it
+    has no frost (`frost`) or, without frost data, if BT is at or above the
+    critical temperature line, 12 x sqrt(2) = 16.97 °C.
 
     Parameters
     ----------
@@ -615,19 +633,24 @@ def holdridge_classification_grid(T, P, lat, PET=None, correction_threshold=24.0
     P : array_like, shape (12, ...)
         Monthly precipitation, in mm/month.
     lat : float or array_like
-        Latitude, in degrees.
+        Latitude, in degrees (0 turns the latitude correction off).
     PET : array_like, shape (12, ...), optional
         Monthly PET, in mm/month (e.g. Penman-Monteith). If None (default),
         uses Holdridge's PET: 58.93 x biotemperature (mm/year).
     correction_threshold : float or None, optional
         Monthly temperature (°C) above which the latitude correction is
         applied. Default 24 (Holdridge, 1967). None applies it to every month.
+    frost : bool or array_like of bool, optional
+        True where frost occurs (e.g. mean of one or more frost days per year,
+        as in Lugo et al., 1999). Separates warm temperate (frost) from
+        subtropical (no frost). If None (default), uses the critical
+        temperature line, 16.97 °C of biotemperature.
 
     Returns
     -------
     dict of numpy.ndarray
         'id' (1-38, see HOLDRIDGE_ZONES; 0 = no data), 'class' (zone name,
-        Jungkunst et al., 2021), 'biotemperature' (°C), 'P_annual' and
+        Holdridge, 1967), 'biotemperature' (°C), 'P_annual' and
         'PET_annual' (mm) and 'PET_ratio' (PET/P).
     """
     T = _monthly(T, "T")
@@ -639,7 +662,8 @@ def holdridge_classification_grid(T, P, lat, PET=None, correction_threshold=24.0
     correction = 3 * alat / 100 * (T - 24) ** 2
     if correction_threshold is not None:
         correction = np.where(T > correction_threshold, correction, 0.0)
-    biotemp = np.clip(T - correction, 0, 30).mean(0)
+    tbio = T - correction
+    biotemp = np.where((tbio >= 0) & (tbio <= 30), tbio, 0.0).mean(0)
 
     p_annual = P.sum(0)
     if PET is None:
@@ -648,16 +672,23 @@ def holdridge_classification_grid(T, P, lat, PET=None, correction_threshold=24.0
         PET = _monthly(PET, "ETP")
         pet_annual = PET.sum(0)
         valid &= np.all(np.isfinite(PET), axis=0)
-    ratio = pet_annual / np.maximum(p_annual, 1.0)
+    p_safe = np.maximum(p_annual, 1.0)
+    ratio = pet_annual / p_safe
 
-    t_cls = _bands(biotemp, [1.5, 3, 6, 12, 18, 24], [1, 2, 3, 4, 5, 6, 7])
-    u_cls = _bands(ratio, [0.125, 0.25, 0.5, 1, 2, 4, 8, 16, 32], [10, 9, 8, 7, 6, 5, 4, 3, 2, 1])
+    # Distance to each hexagon centre in log2 space (BT, P, PET/P).
+    tiny = 1e-6
+    point = np.stack([np.log2(np.maximum(biotemp, tiny)), np.log2(p_safe),
+                      np.log2(np.maximum(ratio, tiny))], axis=-1)
+    point = np.where(np.isfinite(point), point, 0.0)
+    dist = ((point[..., None, :] - _HOLDRIDGE_CENTRES) ** 2).sum(-1)
+    zone = _HOLDRIDGE_IDS[np.argmin(dist, axis=-1)].astype(np.uint8)
 
-    zone = np.zeros(shape, dtype=np.uint8)
-    zone[(t_cls == 1) & (biotemp < 1)] = 1
-    zone[(t_cls == 1) & (biotemp >= 1)] = 2
-    for tc, umin, umax, z in _HOLDRIDGE_TABLE:
-        zone[(t_cls == tc) & (u_cls >= umin) & (u_cls <= umax)] = z
+    if frost is None:
+        subtropical = biotemp >= HOLDRIDGE_CRITICAL_LINE
+    else:
+        subtropical = ~np.broadcast_to(np.asarray(frost, dtype=bool), shape)
+    zone = np.where((zone >= 17) & (zone <= 23) & subtropical, zone + 7, zone).astype(np.uint8)
+    zone[biotemp < HOLDRIDGE_POLAR_LINE] = 1
     zone[~valid] = 0
 
     nan = np.where(valid, 1.0, np.nan)
@@ -668,7 +699,7 @@ def holdridge_classification_grid(T, P, lat, PET=None, correction_threshold=24.0
     }
 
 
-def holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0):
+def holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0, frost=None):
     """
     Holdridge life zone of one location. See `holdridge_classification_grid`.
 
@@ -684,6 +715,9 @@ def holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0):
         Monthly PET, in mm/month. If None, uses 58.93 x biotemperature.
     correction_threshold : float or None, optional
         Threshold (°C) of the latitude correction. Default 24.
+    frost : bool, optional
+        True if the location has frost (warm temperate), False if not
+        (subtropical). If None, uses the critical temperature line (16.97 °C).
 
     Returns
     -------
@@ -692,4 +726,4 @@ def holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0):
         and 'PET_ratio'.
     """
     _single_site(T, P, PET)
-    return _scalar(holdridge_classification_grid(T, P, lat, PET, correction_threshold))
+    return _scalar(holdridge_classification_grid(T, P, lat, PET, correction_threshold, frost))

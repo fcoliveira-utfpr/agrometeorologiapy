@@ -2,6 +2,25 @@
 
 ## [Não lançado]
 
+## [1.2.0] - 2026-12-06
+
+### Alterado
+- **Holdridge pelo método original** (`classificacao_holdridge` ·
+  `en.holdridge_classification`, e as versões em grade): a zona passa a ser
+  o hexágono do diagrama de Holdridge (1967) com o centro mais próximo no
+  espaço log₂ de biotemperatura, precipitação anual e razão ETP/P, como em
+  Lugo et al. (1999), no lugar das faixas retangulares de biotemperatura ×
+  ETP/P, que ignoravam a precipitação.
+  - Biotemperatura: meses fora de 0–30 °C contam como 0 (antes eram
+    limitados a 30 °C).
+  - Temperado quente × subtropical: linha crítica de temperatura de
+    12·√2 = 16,97 °C (antes 18 °C), ou o novo parâmetro `geada` (`frost`).
+  - As 38 zonas são as do diagrama original: deserto polar e 37 hexágonos.
+    Sai "gelo polar" (de Leemans, 1990) e entra a floresta pluvial tropical.
+    A numeração (`id`) segue o diagrama, do polar ao tropical; **os `id`
+    mudam** em relação à 1.1.0, e alguns nomes também ("dry scrub",
+    "desert scrub", "thorn woodland").
+
 ## [1.1.0] - 2026-12-03
 
 ### Adicionado
