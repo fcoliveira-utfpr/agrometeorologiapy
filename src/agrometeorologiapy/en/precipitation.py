@@ -132,7 +132,7 @@ def gamma_parameters(P):
     (3.561, 44.53, 0.1)
     """
     alpha, beta, q = _fit_gamma(P)
-    return {'alpha': alpha, 'beta': beta, 'q': q}
+    return {'alpha': float(alpha), 'beta': float(beta), 'q': float(q)}
 
 
 def gamma_probability(x, alpha, beta, q=0.0):
