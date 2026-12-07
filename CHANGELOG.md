@@ -2,6 +2,19 @@
 
 ## [Não lançado]
 
+## [1.5.2] - 2026-12-07
+
+### Corrigido
+- **Holdridge: montana baixa × premontana com `geada` informada** (com
+  `metodo_hexagono='faixas'`). Na 1.5.1, com `geada=False`, a faixa
+  ignorava a linha de 16,97 °C e uma encosta tropical com BTt 15 °C saía
+  premontana. Agora, na faixa, a montana baixa vale com BTt < 16,97 °C
+  **ou** com geada (a geada só acrescenta, nunca tira). Na região, nada
+  muda: com `geada` informada, a geada decide sozinha entre temperado
+  quente e subtropical (Lugo et al., 1999), e nessas regiões a BTt de
+  12–24 °C continua basal. Só muda a faixa de locais em região tropical,
+  com `geada=False` e BTt de 12 a 16,97 °C.
+
 ## [1.5.1] - 2026-12-07
 
 ### Corrigido

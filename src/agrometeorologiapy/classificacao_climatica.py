@@ -432,8 +432,10 @@ classificacao_holdridge_grade = _traduzir(
     é basal e a fileira de hexágonos é a da região (ex.: Chaco, BTt 24,4 °C,
     mas região subtropical: basal subtropical). Fora disso, a fileira de
     hexágonos é a da BTt e a faixa é nival (< 1,5), alpina (< 3), subalpina
-    (< 6), montana (< 12), montana baixa (< 16,97 ou com geada) ou
-    premontana (< 24 °C, só na região tropical). Na altitude 0 a faixa é
+    (< 6), montana (< 12), montana baixa (< 16,97 ou com geada; a geada só
+    acrescenta, nunca tira) ou premontana (< 24 °C, só na região tropical).
+    Com `geada` informada, nas regiões temperada quente e subtropical a
+    geada decide sozinha, e a BTt de 12-24 °C ali é basal. Na altitude 0 a faixa é
     sempre basal, e subir a altitude nunca dá uma faixa mais quente. A
     fileira 1 (polar) é deserto polar. Fora disso, a zona é o hexágono da
     fileira com a menor distância euclidiana entre (log2 P, log2 ETP/P) e o

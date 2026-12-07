@@ -480,3 +480,33 @@ def test_holdridge_adendo2_regiao_por_termica():
     assert amp.classificacao_holdridge(C, P, -23, altitude=0)['regiao'] == 6
     with pytest.raises(ValueError):
         amp.classificacao_holdridge(T, P, 10, regiao_por='crua')
+
+
+# 1.5.2: na faixa, montana baixa se BTt < 16,97 OU com geada (a geada só acrescenta).
+
+@pytest.mark.parametrize('T, alt, geada, faixa', [
+    (15.0, 1800, None, 5), (15.0, 1800, False, 5), (15.0, 1800, True, 5),
+    (18.0, 1000, True, 5), (18.0, 1000, False, 6), (18.0, 1000, None, 6),
+])
+def test_holdridge_faixa_montana_baixa_geada_so_acrescenta(T, alt, geada, faixa):
+    r = amp.classificacao_holdridge(np.full(12, T), np.full(12, 300 / 12), 9.5, altitude=alt,
+                                    geada=geada)
+    assert (r['regiao'], r['faixa']) == (7, faixa)
+
+
+def test_holdridge_geada_decide_regiao_subtropical():
+    # Na região (12-24 °C), a geada informada decide sozinha: BTt 13 sem geada ao nível do
+    # mar é subtropical basal, e não montana baixa.
+    r = amp.classificacao_holdridge(np.full(12, 13.0), np.full(12, 100.0), 30, altitude=0,
+                                    geada=False)
+    assert (r['regiao'], r['faixa']) == (6, 0)
+    # E subir a altitude nunca esquenta a faixa, com geada informada.
+    alt = np.linspace(0, 5000, 51)
+    for geada in (False, True):
+        for t0 in (20.0, 26.0, 29.0):
+            T = np.full((12, alt.size), t0) - 6.0 * alt / 1000
+            g = amp.classificacao_holdridge_grade(T, np.full((12, alt.size), 150.0), 9.5,
+                                                  altitude=alt, geada=geada)
+            fileira = np.where(g['faixa'] == 0, g['regiao'], g['faixa'])
+            assert g['faixa'][0] == 0
+            assert np.all(np.diff(fileira.astype(int)) <= 0), (geada, t0, fileira)

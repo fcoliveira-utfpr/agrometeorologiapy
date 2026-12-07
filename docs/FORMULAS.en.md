@@ -1157,7 +1157,12 @@ latitudinal region comes from $BT_{0c}$ and the altitudinal belt from
 $BT_t$, on the same scale of rows, with the lock (row of $BT_t$ equal to
 that of the region or warmer → basal). So the belt is always basal at sea
 level, and a higher elevation never gives a warmer belt. The premontane
-belt only exists in the tropical region. The fuzzy rule never puts the
+belt only exists in the tropical region. In the belt, lower montane holds
+with $BT_t < 16.97$ °C **or** with frost: frost only adds, it never
+removes (e.g. $BT_t$ = 15 °C without frost is lower montane, not
+premontane). In the region, with `frost` given, frost alone decides
+between warm temperate and subtropical (Lugo et al., 1999), and in those
+regions a $BT_t$ of 12–24 °C is basal. The fuzzy rule never puts the
 region below the row of $BT_t$ when $BT_{0c}$ reaches it. With `hex_method='nearest_centroid'`, the region comes from
 $BT_0$ (the corrected $BT$ of the temperatures $t_{0,m}$) and the belt from
 $BT$, as in version 1.3.0.

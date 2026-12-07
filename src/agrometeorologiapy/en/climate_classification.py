@@ -734,8 +734,10 @@ def holdridge_classification_grid(T, P, lat, PET=None, correction_threshold=24.0
     region (e.g. Chaco: BTt 24.4 °C, but a subtropical region, so basal
     subtropical). Otherwise the row of hexagons is that of BTt and the belt
     is nival (< 1.5), alpine (< 3), subalpine (< 6), montane (< 12), lower
-    montane (< 16.97 or with frost) or premontane (< 24 °C, only in the
-    tropical region). At elevation 0 the belt is always basal, and a higher
+    montane (< 16.97 or with frost; frost only adds, it never removes) or
+    premontane (< 24 °C, only in the tropical region). With `frost` given,
+    in the warm temperate and subtropical regions frost alone decides, so
+    BTt of 12-24 °C is basal there. At elevation 0 the belt is always basal, and a higher
     elevation never gives a warmer belt. The row 1 (polar) is polar desert.
     Otherwise the zone is the hexagon of the row with the smallest Euclidean
     distance between (log2 P, log2 PET/P) and its centre, which lies half a
@@ -844,9 +846,18 @@ def holdridge_classification_grid(T, P, lat, PET=None, correction_threshold=24.0
         # puts the region below the row of BTt when BT0c (without margin) reaches it.
         region = np.maximum(row0, np.minimum(
             row_thermal, _holdridge_row(bt0c, _HOLDRIDGE_REGION_LIMITS, warm0)))
+        # Belt: lower montane below the critical line or with frost (frost only adds).
+        # In the 12-24 °C regions, with `frost` given, frost alone splits warm temperate
+        # and subtropical, so the 12-24 °C belt rows are the row of the region (basal).
+        row_belt = _holdridge_row(bt_thermal, _HOLDRIDGE_REGION_LIMITS,
+                                  (bt_thermal < HOLDRIDGE_CRITICAL_LINE) if has_frost is None
+                                  else (bt_thermal < HOLDRIDGE_CRITICAL_LINE) | has_frost)
+        if has_frost is not None:
+            row_belt = np.where(np.isin(region, (5, 6)) & np.isin(row_belt, (5, 6)),
+                                region, row_belt)
         # Lock: BTt in the row of the region or warmer -> basal, row of the region.
-        row = np.minimum(row_thermal, region)
-        belt = np.where(row_thermal < region, row_thermal, 0)
+        row = np.minimum(row_belt, region)
+        belt = np.where(row_belt < region, row_belt, 0)
         subtropical = row == 6
     else:
         subtropical = biotemp >= HOLDRIDGE_CRITICAL_LINE if has_frost is None else ~has_frost

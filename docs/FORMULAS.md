@@ -1108,7 +1108,11 @@ mesma escala de fileiras, com a trava (fileira de $BT_t$ igual à da região
 ou mais quente → basal). Como $BT_{0c}$ não fica abaixo da fileira de
 $BT_t$ por causa da altitude, a faixa é sempre basal ao nível do mar, e
 subir a altitude nunca dá uma faixa mais quente. A premontana só existe na
-região tropical. A regra difusa nunca deixa a região abaixo da fileira de
+região tropical. Na faixa, a montana baixa vale com $BT_t < 16{,}97$ °C
+**ou** com geada: a geada só acrescenta, nunca tira (ex.: $BT_t$ = 15 °C
+sem geada é montana baixa, não premontana). Na região, com `geada`
+informada, a geada decide sozinha entre temperada quente e subtropical
+(Lugo et al., 1999), e nessas regiões a $BT_t$ de 12–24 °C é basal. A regra difusa nunca deixa a região abaixo da fileira de
 $BT_t$ quando $BT_{0c}$ chega a ela.
 Com `metodo_hexagono='centroide'`, a região sai de $BT_0$ (a $BT$ corrigida
 das temperaturas $t_{0,m}$) e a faixa sai de $BT$, como na versão 1.3.0.
