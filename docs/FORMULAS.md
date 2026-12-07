@@ -976,7 +976,7 @@ deficiência: v (verão), o (outono), i (inverno) ou p (primavera).
   `T_anual`, `T_mes_frio`, `DEF_anual`, `EXC_anual` (e `descricao`, na versão
   de um local)
 
-### `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24, geada=None, altitude=None, regra_difusa=True, metodo_hexagono='faixas')` · `classificacao_holdridge_grade(...)`
+### `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24, geada=None, altitude=None, regra_difusa=True, metodo_hexagono='faixas', regiao_por='corrigida')` · `classificacao_holdridge_grade(...)`
 Zonas de vida de Holdridge (1967): 38 zonas do diagrama original, a polar e
 37 hexágonos: a fileira de hexágonos sai da temperatura e, nela, a zona é
 o hexágono mais próximo (Lugo et al., 1999). Biotemperatura de Holdridge,
@@ -991,25 +991,48 @@ ETP_{anual} = 58{,}93 \cdot BT \qquad R = \frac{ETP_{anual}}{P_{anual}}
 ```
 
 Com `metodo_hexagono='faixas'` (padrão), o que é térmico (fileira do
-hexágono, região e faixa) sai da **biotemperatura térmica** $BT_t$, sem a
-correção por latitude e com os meses limitados a 0–30 °C:
+hexágono, região e faixa) sai de biotemperaturas monotônicas na
+temperatura. A **biotemperatura térmica** $BT_t$ não tem a correção por
+latitude e limita os meses a 0–30 °C; $BT_{0t}$ é a mesma conta com as
+temperaturas levadas ao nível do mar (6 °C por km de altitude $z$;
+Holdridge, 1967):
 
 ```math
-BT_t = \frac{1}{12}\sum_{m=1}^{12} \min\left(\max(t_m,\,0),\,30\right)
+BT_t = \frac{1}{12}\sum_{m=1}^{12} \min\left(\max(t_m,\,0),\,30\right), \qquad t_{0,m} = t_m + 6{,}0 \cdot \frac{z}{1000}, \qquad BT_{0t} = \frac{1}{12}\sum_{m=1}^{12} \min\left(\max(t_{0,m},\,0),\,30\right)
 ```
 
-A correção dos meses quentes limita $BT$ em ~25 °C e não é monotônica (cai
-quando a temperatura passa de ~26 °C); usada na região e na faixa, ela
-deixaria a região tropical fora de alcance e daria faixa premontana ao nível
-do mar em baixadas quentes fora do equador. $BT$ continua sendo a saída
+A correção de Holdridge dos meses quentes limita $BT$ em ~25 °C e não é
+monotônica: depois do pico da parábola, uma baixada mais quente fica com
+$BT$ menor (a 10° de latitude, 27 °C dão 24,43 °C e 28 °C dão 23,20 °C).
+Sem nenhuma correção, porém, áreas subtropicais fora do equador (Chaco,
+norte do México) caem na região tropical. Por isso a região usa a
+**biotemperatura ao nível do mar corrigida** $BT_{0c}$, com a correção
+monotônica, que fica plana depois do pico:
+
+```math
+x_m = \min\left(t_{0,m} - 24,\; \frac{1}{0{,}06\,|\phi|}\right), \qquad f_m = \begin{cases} 24 + x_m - 0{,}03\,|\phi|\,x_m^2 & t_{0,m} > 24 \\ \max(t_{0,m},\,0) & t_{0,m} \le 24 \end{cases}, \qquad BT_{0c} = \frac{1}{12}\sum_{m=1}^{12} \min(f_m,\,30)
+```
+
+A fileira do hexágono e a faixa saem da **biotemperatura efetiva**, a
+$BT_{0c}$ resfriada pela altitude:
+
+```math
+BT_{ef} = BT_{0c} - (BT_{0t} - BT_t)
+```
+
+Sem `altitude`, $t_{0,m} = t_m$ e $BT_{ef} = BT_{0c}$. Com
+$\phi = 0$, $BT_{0c} = BT_{0t}$ e $BT_{ef} = BT_t$. Ex.: a 10° de
+latitude e 28 °C ao nível do mar, $BT_{0c}$ = 24,83 °C (tropical). Com
+`regiao_por='termica'`, $BT_{0t}$ e $BT_t$ tomam o lugar de $BT_{0c}$ e
+$BT_{ef}$ (como na versão 1.4.0). $BT$ continua sendo a saída
 `biotemperatura` e só entra na ETP e em $R$, isto é, na escolha do hexágono
 dentro da fileira (umidade).
 
-Com $BT_t < 1{,}5$ °C a zona é deserto polar. Fora disso, cada hexágono $k$
+Com $BT_{ef} < 1{,}5$ °C a zona é deserto polar. Fora disso, cada hexágono $k$
 do diagrama é definido pelos limites inferiores das suas faixas de
 biotemperatura ($BT_k$: 1,5; 3; 6; 12; 24 °C), precipitação ($P_k$: 62,5;
 125; …; 8000 mm) e razão ($R_k$: 0,125; 0,25; …; 16). Com
-`metodo_hexagono='faixas'`, $BT_t$ dá a fileira (1,5–3; 3–6; 6–12;
+`metodo_hexagono='faixas'`, $BT_{ef}$ dá a fileira (1,5–3; 3–6; 6–12;
 12–24; ≥ 24 °C) e a zona é, entre os hexágonos dessa fileira, a do centro
 mais próximo no espaço log₂ de precipitação e razão:
 
@@ -1030,7 +1053,7 @@ $R_k = 0{,}5$ (faixas 24–48 °C, 2000–4000 mm e 0,5–1). Os triângulos de
 transição do diagrama ficam com o hexágono mais próximo. Temperado quente
 e subtropical dividem os mesmos hexágonos (12–24 °C): o local é
 subtropical se não tem geada (`geada=False`) ou, sem esse dado, se
-$BT_t \ge 12\sqrt{2} = 16{,}97$ °C (linha crítica de temperatura; $BT$ com
+$BT_{ef} \ge 12\sqrt{2} = 16{,}97$ °C (linha crítica de temperatura; $BT$ com
 `'centroide'`).
 
 Zonas (`HOLDRIDGE_ZONAS`, `HOLDRIDGE_ZONAS_EN`), com as faixas de cada hexágono
@@ -1078,17 +1101,11 @@ subtropical se separam pela geada ou pela linha de 16,97 °C):
 | 37 | Floresta muito úmida tropical | Tropical wet forest | 24–48 | 4000–8000 | 0,25–0,5 |
 | 38 | Floresta pluvial tropical | Tropical rain forest | 24–48 | 8000–16000 | 0,125–0,25 |
 
-**Faixas altitudinais** (com `altitude`; Lugo et al., 1999). A
-biotemperatura térmica ao nível do mar $BT_{0t}$ é a $BT_t$ das temperaturas
-mensais somadas de 6 °C por km de altitude $z$ (Holdridge, 1967):
-
-```math
-t_{0,m} = t_m + 6{,}0 \cdot \frac{z}{1000}, \qquad BT_{0t} = \frac{1}{12}\sum_{m=1}^{12} \min\left(\max(t_{0,m},\,0),\,30\right)
-```
-
-A região latitudinal sai de $BT_{0t}$ e a faixa altitudinal sai de $BT_t$,
-na mesma escala de fileiras. Como as duas usam a mesma fórmula, na altitude
-0 a faixa é sempre basal e subir a altitude nunca dá uma faixa mais quente.
+**Faixas altitudinais** (com `altitude`; Lugo et al., 1999). A região
+latitudinal sai de $BT_{0c}$ e a faixa altitudinal sai de $BT_{ef}$, na
+mesma escala de fileiras. Como $BT_{ef} = BT_{0c}$ na altitude 0, a faixa é
+sempre basal ao nível do mar, e subir a altitude nunca dá uma faixa mais
+quente.
 Com `metodo_hexagono='centroide'`, a região sai de $BT_0$ (a $BT$ corrigida
 das temperaturas $t_{0,m}$) e a faixa sai de $BT$, como na versão 1.3.0.
 
@@ -1106,10 +1123,10 @@ Se a fileira de $BT_0$ é mais quente que a de $BT$, o nome junta tipo de
 vegetação (do hexágono), faixa e região, como "Floresta úmida premontana
 tropical" ou "Floresta úmida montana baixa subtropical"; na fileira 1, o
 nome é "Nival" + região. Se as duas fileiras coincidem, a faixa é basal e
-o nome é o da zona. Com `regra_difusa=True` (padrão), $BT_{0t}$ só passa para
+o nome é o da zona. Com `regra_difusa=True` (padrão), $BT_{0c}$ só passa para
 a fileira seguinte quando chega a 1,68; 3,36; 6,72 ou 13,44 °C (vértice
 inferior de cada fileira fria de hexágonos; Lugo et al., 1999, Tab. 1); a
-fronteira subtropical/tropical fica em $BT_{0t} \ge 24$ °C, sem margem (com
+fronteira subtropical/tropical fica em $BT_{0c} \ge 24$ °C, sem margem (com
 `metodo_hexagono='centroide'`, 26,89 °C, como na 1.3.0). Assim,
 um local com $BT$ = 5,95 °C a 17 m ($BT_0$ = 6,05 °C) fica "Floresta úmida
 boreal", e não "Floresta úmida subalpina temperada fria". O `id` é sempre o
@@ -1127,16 +1144,21 @@ do hexágono.
 - `altitude` — altitude ($z$), em m (opcional; ativa as faixas altitudinais)
 - `regra_difusa` — regra "fuzzy" de Lugo et al. (1999) para a região
   (padrão `True`)
-- `metodo_hexagono` — `'faixas'` (padrão: fileira, região e faixa por $BT_t$
-  e $BT_{0t}$, hexágono na fileira por $P$ e $R$) ou `'centroide'` (como na
-  versão 1.3.0: hexágono mais próximo em 3D, região e faixa pela $BT$
-  corrigida)
+- `metodo_hexagono` — `'faixas'` (padrão: região por $BT_{0c}$, fileira e
+  faixa por $BT_{ef}$, hexágono na fileira por $P$ e $R$) ou `'centroide'`
+  (como na versão 1.3.0: hexágono mais próximo em 3D, região e faixa pela
+  $BT$ corrigida)
+- `regiao_por` — com `'faixas'`: `'corrigida'` (padrão; $BT_{0c}$ e
+  $BT_{ef}$) ou `'termica'` ($BT_{0t}$ e $BT_t$, como na versão 1.4.0, para
+  análise de sensibilidade)
 - retorno — `id` (1–38), `classe` (nome da zona em português), `classe_en`
   (nome original em inglês, como na fonte),
-  `biotemperatura` ($BT$, °C), `biotemperatura_termica` ($BT_t$, °C, só com
-  `'faixas'`), `P_anual`, `ETP_anual` (mm) e `razao_ETP`; com `altitude`,
-  também `regiao` (1–7), `faixa` (0 = basal, 1–6 como na tabela) e
-  `biotemperatura_nivel_mar` ($BT_{0t}$, ou $BT_0$ com `'centroide'`; °C)
+  `biotemperatura` ($BT$, °C), `biotemperatura_termica` ($BT_t$, °C) e
+  `biotemperatura_efetiva` ($BT_{ef}$, °C), essas duas só com `'faixas'`,
+  `P_anual`, `ETP_anual` (mm) e `razao_ETP`; com `altitude`, também
+  `regiao` (1–7), `faixa` (0 = basal, 1–6 como na tabela),
+  `biotemperatura_nivel_mar` ($BT_{0t}$, ou $BT_0$ com `'centroide'`; °C) e,
+  com `'faixas'`, `biotemperatura_nivel_mar_corrigida` ($BT_{0c}$, °C)
 
 **Referências:** Alvares, C. A.; Stape, J. L.; Sentelhas, P. C.; Gonçalves,
 J. L. M.; Sparovek, G. (2013) Köppen's climate classification map for Brazil,

@@ -2,6 +2,38 @@
 
 ## [Não lançado]
 
+## [1.5.0] - 2026-12-07
+
+### Alterado
+- **Holdridge: região pela biotemperatura ao nível do mar com correção de
+  latitude monotônica** (`classificacao_holdridge` ·
+  `en.holdridge_classification`, e as versões em grade, com
+  `metodo_hexagono='faixas'`). Na 1.4.0, a região saía da BT0 sem nenhuma
+  correção por latitude e, fora do equador, áreas subtropicais caíam no
+  tropical (92% do México e 71% do Paraguai, com o Chaco inteiro, nas
+  normais de 1991–2020). A correção crua de Holdridge não serve, porque não
+  é monotônica (a 10°, 27 °C dão 24,43 °C e 28 °C dão 23,20 °C). Agora,
+  com T0 = T + 6 °C/km × altitude, os meses com T0 > 24 °C valem
+  24 + x − 0,03·|lat|·x², com x = min(T0 − 24, 1/(0,06·|lat|)): a curva
+  fica plana depois do pico da parábola. Recortados em 0–30 °C, dão a
+  **BT0c**, que decide a região (mesmos limites e regra difusa; a geada
+  continua separando temperado quente e subtropical).
+- A fileira do hexágono e a faixa altitudinal saem da **biotemperatura
+  efetiva**, BTef = BT0c − (BT0t − BTt), a BT0c resfriada pela altitude
+  (sem `altitude`, BTef = BT0c). Na altitude 0 a faixa continua sempre
+  basal, e subir a altitude nunca dá uma faixa mais quente. Com lat 0, tudo
+  fica igual à 1.4.0. A ETP, a razão ETP/P e o modo `'centroide'` não
+  mudam.
+
+### Adicionado
+- Saídas `biotemperatura_efetiva` (`effective_biotemperature`, BTef) e, com
+  `altitude`, `biotemperatura_nivel_mar_corrigida`
+  (`corrected_sea_level_biotemperature`, BT0c);
+  `biotemperatura_nivel_mar` continua sendo a BT0t.
+- Parâmetro `regiao_por` (`region_by`): `'corrigida'` (`'corrected'`,
+  padrão) ou `'termica'` (`'thermal'`), que reproduz a 1.4.0 para análise
+  de sensibilidade.
+
 ## [1.4.0] - 2026-12-06
 
 ### Alterado

@@ -87,7 +87,8 @@ def test_climate_classification():
     assert cam['class'] == 'ST-PU' and cam['description'] == 'Subtropical perhumid'
     hd = agm.holdridge_classification(TMEAN, P, -23.3)
     assert hd['class'] == 'Subtropical moist forest'
-    assert list(hd) == ['id', 'class', 'biotemperature', 'thermal_biotemperature', 'P_annual',
+    assert list(hd) == ['id', 'class', 'biotemperature', 'thermal_biotemperature',
+                        'effective_biotemperature', 'P_annual',
                         'PET_annual', 'PET_ratio']
     hd = agm.holdridge_classification(TMEAN, P, -23.3, hex_method='nearest_centroid')
     assert list(hd) == ['id', 'class', 'biotemperature', 'P_annual', 'PET_annual', 'PET_ratio']

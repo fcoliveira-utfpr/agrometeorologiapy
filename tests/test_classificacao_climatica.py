@@ -275,12 +275,12 @@ def test_holdridge_hexagono_da_fileira_da_bt():
     assert (r['id'], r['regiao'], r['faixa']) == (29, 7, 0)
     r = amp.classificacao_holdridge(T, P, 10, altitude=49)
     assert (r['id'], r['regiao'], r['faixa']) == (37, 7, 0)
-    # Para qualquer entrada, a fileira do hexágono é a fileira da biotemperatura térmica.
+    # Para qualquer entrada, a fileira do hexágono é a fileira da biotemperatura efetiva.
     from agrometeorologiapy.en.climate_classification import (
         _HOLDRIDGE_REGION_OF_ZONE, _HOLDRIDGE_REGION_LIMITS, _holdridge_row)
     g = _holdridge_varredura()
     ok = g['id'] > 0
-    btt = g['biotemperatura_termica'][ok]
+    btt = g['biotemperatura_efetiva'][ok]
     fileira_bt = _holdridge_row(btt, _HOLDRIDGE_REGION_LIMITS, btt < cc.LINHA_CRITICA_HOLDRIDGE)
     fileira_hex = np.array([_HOLDRIDGE_REGION_OF_ZONE[z] for z in g['id'][ok]])
     assert np.array_equal(fileira_hex, fileira_bt)
@@ -388,3 +388,62 @@ def test_holdridge_yucatan():
     assert (r['regiao'], r['faixa']) == (7, 0)
     assert 31 <= r['id'] <= 38, r['classe']
     assert r['classe'].endswith('tropical')
+
+
+# Adendo 2: região pela BT0 com correção de latitude monotônica (BT0c) e faixa pela BTef.
+
+@pytest.mark.parametrize('caso, T, lat, alt, bt0c, btef, regiao, faixa', [
+    ('A', 27.0, 0, 0, 27.00, 27.00, 7, 0),
+    ('B', 28.0, 10, 0, 24.83, 24.83, 7, 0),
+    ('C', [29, 28, 27, 24, 21, 19, 19, 21, 23, 26, 27, 29], -23, 0, 22.76, 22.76, 6, 0),
+    ('D', 15.0, 5, 2000, 25.65, 13.65, 7, 5),
+    ('E', 27.0, 9.5, 0, 24.88, 24.88, 7, 0),
+])
+def test_holdridge_adendo2_aceitacao(caso, T, lat, alt, bt0c, btef, regiao, faixa):
+    T = np.broadcast_to(np.asarray(T, dtype=float), (12,))
+    r = amp.classificacao_holdridge(T, np.full(12, 2000 / 12), lat, altitude=alt)
+    assert r['biotemperatura_nivel_mar_corrigida'] == pytest.approx(bt0c, abs=0.005), caso
+    assert r['biotemperatura_efetiva'] == pytest.approx(btef, abs=0.005), caso
+    assert (r['regiao'], r['faixa']) == (regiao, faixa), caso
+
+
+def test_holdridge_adendo2_geada_e_crua():
+    T = np.array([29.0, 28, 27, 24, 21, 19, 19, 21, 23, 26, 27, 29])
+    r = amp.classificacao_holdridge(T, np.full(12, 100.0), -23, altitude=0, geada=True)
+    assert (r['regiao'], r['faixa']) == (5, 0)
+    # A correção crua daria 23,20 no caso B; a BT corrigida (ETP) continua sendo a crua.
+    r = amp.classificacao_holdridge(np.full(12, 28.0), np.full(12, 100.0), 10, altitude=0)
+    assert r['biotemperatura'] == pytest.approx(23.2)
+    assert r['ETP_anual'] == pytest.approx(58.93 * 23.2)
+
+
+def test_holdridge_adendo2_monotonica():
+    from agrometeorologiapy.en.climate_classification import (
+        _holdridge_monotonic_biotemperature)
+    t0 = np.linspace(0, 40, 801)
+    for lat in (0, 5, 10, 20, 30):
+        f = _holdridge_monotonic_biotemperature(np.broadcast_to(t0, (12, t0.size)), lat)
+        assert np.all(np.diff(f) >= 0), lat
+
+
+def test_holdridge_adendo2_continuidade_lat_zero():
+    g = _holdridge_varredura()
+    lat0 = np.tile([0.0, 10.0, 25.0], 32 * 25 * 7) == 0
+    ok = lat0 & (g['id'] > 0)
+    assert np.allclose(g['biotemperatura_nivel_mar_corrigida'][ok],
+                       g['biotemperatura_nivel_mar'][ok])
+    assert np.allclose(g['biotemperatura_efetiva'][ok], g['biotemperatura_termica'][ok])
+
+
+def test_holdridge_adendo2_regiao_por_termica():
+    # 'termica' reproduz a 1.4.0: caso B volta a ter BT0c = BT0t = 28.
+    T, P = np.full(12, 28.0), np.full(12, 100.0)
+    r = amp.classificacao_holdridge(T, P, 10, altitude=0, regiao_por='termica')
+    assert r['biotemperatura_nivel_mar_corrigida'] == pytest.approx(28.0)
+    assert r['biotemperatura_efetiva'] == pytest.approx(28.0)
+    # Chaco (lat -23, caso C): tropical na 1.4.0, subtropical na 1.5.0.
+    C = np.array([29.0, 28, 27, 24, 21, 19, 19, 21, 23, 26, 27, 29])
+    assert amp.classificacao_holdridge(C, P, -23, altitude=0, regiao_por='termica')['regiao'] == 7
+    assert amp.classificacao_holdridge(C, P, -23, altitude=0)['regiao'] == 6
+    with pytest.raises(ValueError):
+        amp.classificacao_holdridge(T, P, 10, regiao_por='crua')

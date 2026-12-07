@@ -153,7 +153,7 @@ Colunas (Thornthwaite & Mather, 1955; Frère & Popov, 1979):
 | `classificacao_koppen(T, P, lat)` (+ `_grade`) | `koppen_classification(T, P, lat)` (+ `_grid`) | — |
 | `classificacao_thornthwaite(P, ETP, lat, CAD=100.0)` (+ `_grade`) | `thornthwaite_classification(P, PET, lat, AWC=100.0)` (+ `_grid`) | — |
 | `classificacao_camargo(T, P, ETP, lat, CAD=100.0, tabela_termica='coerente')` (+ `_grade`) | `camargo_classification(T, P, PET, lat, AWC=100.0, thermal_table='consistent')` (+ `_grid`) | 'coerente' → 'consistent', 'literal' → 'literal' |
-| `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24.0, geada=None, altitude=None, regra_difusa=True, metodo_hexagono='faixas')` (+ `_grade`) | `holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0, frost=None, elevation=None, fuzzy=True, hex_method='bands')` (+ `_grid`) | — |
+| `classificacao_holdridge(T, P, lat, ETP=None, limiar_correcao=24.0, geada=None, altitude=None, regra_difusa=True, metodo_hexagono='faixas', regiao_por='corrigida')` (+ `_grade`) | `holdridge_classification(T, P, lat, PET=None, correction_threshold=24.0, frost=None, elevation=None, fuzzy=True, hex_method='bands', region_by='corrected')` (+ `_grid`) | — |
 
 - Chaves do resultado: classe → class, descricao → description, umidade →
   moisture, subtipo → subtype, termica → thermal, concentracao →
@@ -162,7 +162,9 @@ Colunas (Thornthwaite & Mather, 1955; Frère & Popov, 1979):
   DEF_annual, EXC_anual → SUR_annual, ETP_verao_pct → PET_summer_pct,
   biotemperatura → biotemperature, P_anual → P_annual, razao_ETP → PET_ratio,
   regiao → region, faixa → belt, biotemperatura_nivel_mar →
-  sea_level_biotemperature.
+  sea_level_biotemperature, biotemperatura_termica → thermal_biotemperature,
+  biotemperatura_efetiva → effective_biotemperature,
+  biotemperatura_nivel_mar_corrigida → corrected_sea_level_biotemperature.
 - Os códigos das classes (Cfa, B2rB'4a', ST-PU...) não mudam. As descrições
   (`description`) ficam em inglês no núcleo e em português na API em
   português, com os termos de Thornthwaite (1948) (Perhumid, Humid, Moist
@@ -174,7 +176,8 @@ Colunas (Thornthwaite & Mather, 1955; Frère & Popov, 1979):
   A API em português continua devolvendo `classe` (em português) e
   `classe_en`. Parâmetros: geada → frost, altitude → elevation,
   regra_difusa → fuzzy, metodo_hexagono → hex_method ('faixas' → 'bands',
-  'centroide' → 'nearest_centroid'). Regiões e faixas: `HOLDRIDGE_REGIOES` /
+  'centroide' → 'nearest_centroid'), regiao_por → region_by ('corrigida' →
+  'corrected', 'termica' → 'thermal'). Regiões e faixas: `HOLDRIDGE_REGIOES` /
   `HOLDRIDGE_REGIONS` e `HOLDRIDGE_FAIXAS` / `HOLDRIDGE_BELTS`.
 - As constantes públicas do módulo em português (`KOPPEN_CLASSES`,
   `TH_UMIDADE`, `HOLDRIDGE_ZONAS` etc.) continuam disponíveis.

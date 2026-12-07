@@ -68,12 +68,16 @@ _CHAVES_CAMARGO = {'class': 'classe', 'description': 'descricao', 'thermal': 'te
 _CHAVES_HOLDRIDGE = {'class': 'classe_en', 'biotemperature': 'biotemperatura',
                      'thermal_biotemperature': 'biotemperatura_termica', 'P_annual': 'P_anual',
                      'PET_annual': 'ETP_anual', 'PET_ratio': 'razao_ETP', 'region': 'regiao',
-                     'belt': 'faixa', 'sea_level_biotemperature': 'biotemperatura_nivel_mar'}
+                     'belt': 'faixa', 'sea_level_biotemperature': 'biotemperatura_nivel_mar',
+                     'effective_biotemperature': 'biotemperatura_efetiva',
+                     'corrected_sea_level_biotemperature': 'biotemperatura_nivel_mar_corrigida'}
 _ETP_CAD = {'ETP': 'PET', 'CAD': 'AWC'}
 _CAMARGO = {**_ETP_CAD, 'tabela_termica': 'thermal_table'}
 _HOLDRIDGE = {'ETP': 'PET', 'limiar_correcao': 'correction_threshold', 'geada': 'frost',
-              'altitude': 'elevation', 'regra_difusa': 'fuzzy', 'metodo_hexagono': 'hex_method'}
-_METODO_HEXAGONO = {'hex_method': {'faixas': 'bands', 'centroide': 'nearest_centroid'}}
+              'altitude': 'elevation', 'regra_difusa': 'fuzzy', 'metodo_hexagono': 'hex_method',
+              'regiao_por': 'region_by'}
+_METODO_HEXAGONO = {'hex_method': {'faixas': 'bands', 'centroide': 'nearest_centroid'},
+                    'region_by': {'corrigida': 'corrected', 'termica': 'thermal'}}
 _TABELA_TERMICA = {'thermal_table': {'coerente': 'consistent'}}
 
 
@@ -395,33 +399,44 @@ classificacao_holdridge_grade = _traduzir(
 
     Biotemperatura térmica (BTt), com `metodo_hexagono='faixas'` (padrão):
     média das temperaturas mensais limitadas a 0-30 °C (abaixo de 0 vale 0,
-    acima de 30 vale 30), sem a correção por latitude. A correção limita a
-    BT perto de 25 °C e não é monotônica; por isso, com 'faixas', a BTt (e o
-    seu valor ao nível do mar, BT0t) decide tudo o que é térmico, e a BT
-    corrigida só entra na ETP e na razão ETP/P.
+    acima de 30 vale 30), sem a correção por latitude. A BT0t é a mesma
+    conta com as temperaturas mensais somadas de 6 °C por km de `altitude`
+    (T0).
 
-    Classificação, com `metodo_hexagono='faixas'`: BTt < 1,5 °C é deserto
-    polar. Fora disso, a BTt dá a fileira de hexágonos (subpolar 1,5-3,
+    Biotemperatura ao nível do mar corrigida (BT0c): a correção de Holdridge
+    não é monotônica (depois do pico da parábola, uma baixada mais quente
+    fica com BT menor); por isso a BT0c usa uma versão monotônica dela: com
+    T0 > 24 °C, x = min(T0 - 24, 1/(0,06|lat|)) e f = 24 + x - 0,03|lat| x^2,
+    que fica plana depois do pico; f é limitada a 0-30 °C e a BT0c é a média
+    dos 12 valores. Biotemperatura efetiva: BTef = BT0c - (BT0t - BTt), ou
+    seja, a BT0c resfriada pela altitude. Sem `altitude`, T0 = T e
+    BTef = BT0c. Com lat 0, BT0c = BT0t e BTef = BTt.
+
+    Com 'faixas', a BTef decide a fileira de hexágonos e a faixa, a BT0c a
+    região, e a BT corrigida só entra na ETP e na razão ETP/P.
+
+    Classificação, com `metodo_hexagono='faixas'`: BTef < 1,5 °C é deserto
+    polar. Fora disso, a BTef dá a fileira de hexágonos (subpolar 1,5-3,
     boreal 3-6, temperado frio 6-12, temperado quente ou subtropical 12-24,
     tropical >= 24 °C) e a zona é o hexágono dessa fileira com a menor
     distância euclidiana entre (log2 P, log2 ETP/P) e o seu centro, que fica
     meia unidade de log2 acima dos limites inferiores do hexágono (ex.:
     floresta úmida tropical: P 2000-4000 mm, ETP/P 0,5-1). Temperado quente
     e subtropical dividem os hexágonos de 12-24 °C: o local é subtropical se
-    não tem geada (`geada`) ou, sem esse dado, se a BTt fica na linha
+    não tem geada (`geada`) ou, sem esse dado, se a BTef fica na linha
     crítica de temperatura, 12 x raiz(2) = 16,97 °C, ou acima dela.
 
-    Faixas altitudinais (Lugo et al., 1999), com 'faixas': a BT0t é a BTt
-    das temperaturas mensais somadas de 6 °C por km de `altitude`. A região
-    latitudinal sai da BT0t e a faixa sai da BTt (nival < 1,5, alpina < 3,
+    Faixas altitudinais (Lugo et al., 1999), com 'faixas': a região
+    latitudinal sai da BT0c e a faixa sai da BTef (nival < 1,5, alpina < 3,
     subalpina < 6, montana < 12, montana baixa < 16,97 ou com geada,
     premontana < 24 °C); se as duas caem na mesma fileira, a faixa é basal e
     o nome é o da zona. Na altitude 0 a faixa é sempre basal, e subir a
     altitude nunca dá uma faixa mais quente. A região é tropical com
-    BT0t >= 24 °C. Com `regra_difusa` (padrão), a BT0t só leva a região a
+    BT0c >= 24 °C. Com `regra_difusa` (padrão), a BT0c só leva a região a
     uma fileira mais quente (até a de 12-24 °C) quando chega a 1,68, 3,36,
     6,72 ou 13,44 °C (vértice inferior de cada fileira de hexágonos), para
-    que uma altitude pequena não mude o nome.
+    que uma altitude pequena não mude o nome. Com `regiao_por='termica'`, a
+    BT0t e a BTt tomam o lugar da BT0c e da BTef (versão 1.4.0).
 
     Com `metodo_hexagono='centroide'`, tudo fica como na versão 1.3.0: a BT
     corrigida decide a fileira, a zona é o hexágono mais próximo no espaço
@@ -460,6 +475,10 @@ classificacao_holdridge_grade = _traduzir(
         que zona, região e faixa nunca se contradizem. 'centroide': como na
         versão 1.3.0 (para análise de sensibilidade e comparação com os
         mapas de Leemans e Elsen).
+    regiao_por : {'corrigida', 'termica'}, opcional
+        Com 'faixas': 'corrigida' (padrão) tira a região da BT0c e a faixa e
+        a fileira da BTef; 'termica' as tira da BT0t e da BTt, sem a
+        correção por latitude (versão 1.4.0, para análise de sensibilidade).
 
     Retorna
     -------
@@ -468,10 +487,11 @@ classificacao_holdridge_grade = _traduzir(
         zona em português), 'classe_en' (nome original em inglês),
         'biotemperatura' (°C), 'P_anual' e 'ETP_anual' (mm) e
         'razao_ETP' (ETP/P); com 'faixas', também 'biotemperatura_termica'
-        (BTt, °C). Com `altitude`, também 'regiao' (1-7, ver
-        HOLDRIDGE_REGIOES), 'faixa' (0-6, ver HOLDRIDGE_FAIXAS; 0 = basal) e
-        'biotemperatura_nivel_mar' (BT0t com 'faixas', BT0 corrigida com
-        'centroide'; °C).
+        (BTt, °C) e 'biotemperatura_efetiva' (BTef, °C). Com `altitude`,
+        também 'regiao' (1-7, ver HOLDRIDGE_REGIOES), 'faixa' (0-6, ver
+        HOLDRIDGE_FAIXAS; 0 = basal) e 'biotemperatura_nivel_mar' (BT0t com
+        'faixas', BT0 corrigida com 'centroide'; °C) e, com 'faixas',
+        'biotemperatura_nivel_mar_corrigida' (BT0c, °C).
     """)
 
 
@@ -505,14 +525,17 @@ classificacao_holdridge = _traduzir(
         Regra "fuzzy" de Lugo et al. (1999) para a região. Padrão True.
     metodo_hexagono : {'faixas', 'centroide'}, opcional
         'faixas' (padrão) ou 'centroide' (versão 1.3.0).
+    regiao_por : {'corrigida', 'termica'}, opcional
+        'corrigida' (padrão) ou 'termica' (versão 1.4.0), com 'faixas'.
 
     Retorna
     -------
     dict
         'id', 'classe' (nome da zona), 'classe_en', 'biotemperatura',
-        'biotemperatura_termica' (com 'faixas'), 'P_anual', 'ETP_anual' e
-        'razao_ETP' (e, com `altitude`, 'regiao', 'faixa' e
-        'biotemperatura_nivel_mar').
+        'biotemperatura_termica' e 'biotemperatura_efetiva' (com 'faixas'),
+        'P_anual', 'ETP_anual' e 'razao_ETP' (e, com `altitude`, 'regiao',
+        'faixa', 'biotemperatura_nivel_mar' e, com 'faixas',
+        'biotemperatura_nivel_mar_corrigida').
 
     Exemplos
     --------
