@@ -275,17 +275,20 @@ def test_holdridge_hexagono_da_fileira_da_bt():
     assert (r['id'], r['regiao'], r['faixa']) == (29, 7, 0)
     r = amp.classificacao_holdridge(T, P, 10, altitude=49)
     assert (r['id'], r['regiao'], r['faixa']) == (37, 7, 0)
-    # Para qualquer entrada, a fileira do hexágono é a fileira da biotemperatura efetiva.
+    # Para qualquer entrada, a fileira do hexágono é a da biotemperatura térmica, sem
+    # passar da fileira da região (trava do adendo 3).
     from agrometeorologiapy.en.climate_classification import (
         _HOLDRIDGE_REGION_OF_ZONE, _HOLDRIDGE_REGION_LIMITS, _holdridge_row)
     g = _holdridge_varredura()
     ok = g['id'] > 0
-    btt = g['biotemperatura_efetiva'][ok]
+    btt = g['biotemperatura_termica'][ok]
+    regiao = g['regiao'][ok]
     fileira_bt = _holdridge_row(btt, _HOLDRIDGE_REGION_LIMITS, btt < cc.LINHA_CRITICA_HOLDRIDGE)
     fileira_hex = np.array([_HOLDRIDGE_REGION_OF_ZONE[z] for z in g['id'][ok]])
-    assert np.array_equal(fileira_hex, fileira_bt)
-    # A faixa é basal exatamente quando a região é a fileira da BT.
-    assert np.array_equal(g['faixa'][ok] == 0, g['regiao'][ok] == fileira_bt)
+    assert np.array_equal(fileira_hex, np.minimum(fileira_bt, regiao))
+    # A faixa é basal exatamente quando a BTt chega à fileira da região; senão é a da BTt.
+    assert np.array_equal(g['faixa'][ok] == 0, fileira_bt >= regiao)
+    assert np.array_equal(g['faixa'][ok][fileira_bt < regiao], fileira_bt[fileira_bt < regiao])
 
 
 def test_holdridge_nomes_unicos():
@@ -392,19 +395,49 @@ def test_holdridge_yucatan():
 
 # Adendo 2: região pela BT0 com correção de latitude monotônica (BT0c) e faixa pela BTef.
 
-@pytest.mark.parametrize('caso, T, lat, alt, bt0c, btef, regiao, faixa', [
+# Adendo 3: faixa pela BTt (não pela BTef), com a trava na fileira da região.
+@pytest.mark.parametrize('caso, T, lat, alt, bt0c, btt, regiao, faixa', [
     ('A', 27.0, 0, 0, 27.00, 27.00, 7, 0),
-    ('B', 28.0, 10, 0, 24.83, 24.83, 7, 0),
-    ('C', [29, 28, 27, 24, 21, 19, 19, 21, 23, 26, 27, 29], -23, 0, 22.76, 22.76, 6, 0),
-    ('D', 15.0, 5, 2000, 25.65, 13.65, 7, 5),
-    ('E', 27.0, 9.5, 0, 24.88, 24.88, 7, 0),
+    ('B', 28.0, 10, 0, 24.83, 28.00, 7, 0),
+    ('C', [29, 28, 27, 24, 21, 19, 19, 21, 23, 26, 27, 29], -23, 0, 22.76, 24.42, 6, 0),
+    ('D', 15.0, 5, 2000, 25.65, 15.00, 7, 5),
+    ('E', 27.0, 9.5, 0, 24.88, 27.00, 7, 0),
+    ('F', 25.2, 9.5, 300, 24.88, 25.20, 7, 0),
+    ('G', 22.0, 9.5, 800, 24.88, 22.00, 7, 6),
 ])
-def test_holdridge_adendo2_aceitacao(caso, T, lat, alt, bt0c, btef, regiao, faixa):
+def test_holdridge_adendo3_aceitacao(caso, T, lat, alt, bt0c, btt, regiao, faixa):
     T = np.broadcast_to(np.asarray(T, dtype=float), (12,))
     r = amp.classificacao_holdridge(T, np.full(12, 2000 / 12), lat, altitude=alt)
     assert r['biotemperatura_nivel_mar_corrigida'] == pytest.approx(bt0c, abs=0.005), caso
-    assert r['biotemperatura_efetiva'] == pytest.approx(btef, abs=0.005), caso
+    assert r['biotemperatura_termica'] == pytest.approx(btt, abs=0.005), caso
     assert (r['regiao'], r['faixa']) == (regiao, faixa), caso
+    # A fileira do hexágono é a da região quando a faixa é basal.
+    if faixa == 0:
+        assert cc._en._HOLDRIDGE_REGION_OF_ZONE[r['id']] == regiao, caso
+
+
+def test_holdridge_adendo3_chaco_basal_subtropical():
+    # BTt 24,4 (fileira tropical), região subtropical pela BT0c: basal, hexágono subtropical.
+    C = np.array([29.0, 28, 27, 24, 21, 19, 19, 21, 23, 26, 27, 29])
+    r = amp.classificacao_holdridge(C, np.full(12, 1200 / 12), -23, altitude=0)
+    assert (r['regiao'], r['faixa']) == (6, 0)
+    assert 24 <= r['id'] <= 30 and r['classe'].endswith('subtropical')
+    r = amp.classificacao_holdridge(C, np.full(12, 1200 / 12), -23, altitude=0, geada=True)
+    assert (r['regiao'], r['faixa']) == (5, 0) and 17 <= r['id'] <= 23
+    # Sem altitude, a mesma trava vale para a zona.
+    assert amp.classificacao_holdridge(C, np.full(12, 1200 / 12), -23)['id'] == \
+        amp.classificacao_holdridge(C, np.full(12, 1200 / 12), -23, altitude=0)['id']
+
+
+def test_holdridge_adendo3_paridade_tropical_com_1_4_0():
+    # Onde a região é tropical na 1.5.1 e na 1.4.0 (regiao_por='termica'), faixa e zona
+    # são idênticas.
+    g = _holdridge_varredura()
+    g14 = _holdridge_varredura(regiao_por='termica')
+    trop = (g['regiao'] == 7) & (g14['regiao'] == 7)
+    assert trop.sum() > 1000
+    for k in ('faixa', 'id', 'classe'):
+        assert np.array_equal(g[k][trop], g14[k][trop]), k
 
 
 def test_holdridge_adendo2_geada_e_crua():

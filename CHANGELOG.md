@@ -2,6 +2,25 @@
 
 ## [Não lançado]
 
+## [1.5.1] - 2026-12-07
+
+### Corrigido
+- **Holdridge: faixa altitudinal pela biotemperatura térmica** (com
+  `metodo_hexagono='faixas'`). Na 1.5.0, a faixa e a fileira do hexágono
+  saíam da BTef = BT0c − (BT0t − BTt); como a correção monotônica achata a
+  BT0c logo acima de 24 °C nas baixadas a 8–12° de latitude, qualquer
+  altitude de ~150 m já virava premontana (Costa Rica, 200–400 m: 79% basal
+  na 1.4.0, 0% na 1.5.0; o mapa oficial põe a transição a ~500–700 m).
+  Agora a faixa volta a sair da BTt, como na 1.4.0, e a região continua
+  pela BT0c, como na 1.5.0. Trava: se a BTt cai na fileira da região ou
+  numa mais quente, a faixa é basal e a fileira do hexágono é a da região
+  (ex.: Chaco, BTt 24,4 °C com região subtropical → basal subtropical);
+  fora disso, a fileira é a da BTt. Onde a região é tropical na 1.4.0 e na
+  1.5.1, faixa e zona são idênticas às da 1.4.0. A região, a ETP, a razão
+  ETP/P, `regiao_por` e o modo `'centroide'` não mudam.
+- `biotemperatura_efetiva` (`effective_biotemperature`) continua nas
+  saídas, só como diagnóstico.
+
 ## [1.5.0] - 2026-12-07
 
 ### Alterado

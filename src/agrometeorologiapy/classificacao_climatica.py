@@ -408,35 +408,39 @@ classificacao_holdridge_grade = _traduzir(
     fica com BT menor); por isso a BT0c usa uma versão monotônica dela: com
     T0 > 24 °C, x = min(T0 - 24, 1/(0,06|lat|)) e f = 24 + x - 0,03|lat| x^2,
     que fica plana depois do pico; f é limitada a 0-30 °C e a BT0c é a média
-    dos 12 valores. Biotemperatura efetiva: BTef = BT0c - (BT0t - BTt), ou
-    seja, a BT0c resfriada pela altitude. Sem `altitude`, T0 = T e
-    BTef = BT0c. Com lat 0, BT0c = BT0t e BTef = BTt.
+    dos 12 valores. Com lat 0, BT0c = BT0t. A biotemperatura efetiva,
+    BTef = BT0c - (BT0t - BTt), é só uma saída de diagnóstico (sem
+    `altitude`, T0 = T).
 
-    Com 'faixas', a BTef decide a fileira de hexágonos e a faixa, a BT0c a
-    região, e a BT corrigida só entra na ETP e na razão ETP/P.
+    Com 'faixas', a BT0c decide a região, a BTt a faixa e a fileira de
+    hexágonos, e a BT corrigida só entra na ETP e na razão ETP/P.
 
-    Classificação, com `metodo_hexagono='faixas'`: BTef < 1,5 °C é deserto
-    polar. Fora disso, a BTef dá a fileira de hexágonos (subpolar 1,5-3,
-    boreal 3-6, temperado frio 6-12, temperado quente ou subtropical 12-24,
-    tropical >= 24 °C) e a zona é o hexágono dessa fileira com a menor
-    distância euclidiana entre (log2 P, log2 ETP/P) e o seu centro, que fica
-    meia unidade de log2 acima dos limites inferiores do hexágono (ex.:
-    floresta úmida tropical: P 2000-4000 mm, ETP/P 0,5-1). Temperado quente
-    e subtropical dividem os hexágonos de 12-24 °C: o local é subtropical se
-    não tem geada (`geada`) ou, sem esse dado, se a BTef fica na linha
-    crítica de temperatura, 12 x raiz(2) = 16,97 °C, ou acima dela.
+    Região (com ou sem `altitude`): fileira da BT0c (polar < 1,5, subpolar
+    1,5-3, boreal 3-6, temperado frio 6-12, temperado quente ou subtropical
+    12-24, tropical >= 24 °C). Com `regra_difusa` (padrão), a BT0c só leva a
+    região a uma fileira mais quente (até a de 12-24 °C) quando chega a
+    1,68, 3,36, 6,72 ou 13,44 °C (vértice inferior de cada fileira de
+    hexágonos), para que uma altitude pequena não mude o nome; a regra
+    difusa nunca deixa a região abaixo da fileira da BTt quando a BT0c
+    chega a essa fileira. Temperado quente e subtropical dividem a fileira
+    de 12-24 °C: subtropical se não há geada (`geada`) ou, sem esse dado, na
+    linha crítica de temperatura, 12 x raiz(2) = 16,97 °C, ou acima dela
+    (da BT0c para a região, da BTt para a faixa).
 
-    Faixas altitudinais (Lugo et al., 1999), com 'faixas': a região
-    latitudinal sai da BT0c e a faixa sai da BTef (nival < 1,5, alpina < 3,
-    subalpina < 6, montana < 12, montana baixa < 16,97 ou com geada,
-    premontana < 24 °C); se as duas caem na mesma fileira, a faixa é basal e
-    o nome é o da zona. Na altitude 0 a faixa é sempre basal, e subir a
-    altitude nunca dá uma faixa mais quente. A região é tropical com
-    BT0c >= 24 °C. Com `regra_difusa` (padrão), a BT0c só leva a região a
-    uma fileira mais quente (até a de 12-24 °C) quando chega a 1,68, 3,36,
-    6,72 ou 13,44 °C (vértice inferior de cada fileira de hexágonos), para
-    que uma altitude pequena não mude o nome. Com `regiao_por='termica'`, a
-    BT0t e a BTt tomam o lugar da BT0c e da BTef (versão 1.4.0).
+    Fileira de hexágonos e faixa altitudinal (Lugo et al., 1999), com
+    'faixas': se a fileira da BTt é a da região ou uma mais quente, a faixa
+    é basal e a fileira de hexágonos é a da região (ex.: Chaco, BTt 24,4 °C,
+    mas região subtropical: basal subtropical). Fora disso, a fileira de
+    hexágonos é a da BTt e a faixa é nival (< 1,5), alpina (< 3), subalpina
+    (< 6), montana (< 12), montana baixa (< 16,97 ou com geada) ou
+    premontana (< 24 °C, só na região tropical). Na altitude 0 a faixa é
+    sempre basal, e subir a altitude nunca dá uma faixa mais quente. A
+    fileira 1 (polar) é deserto polar. Fora disso, a zona é o hexágono da
+    fileira com a menor distância euclidiana entre (log2 P, log2 ETP/P) e o
+    seu centro, que fica meia unidade de log2 acima dos limites inferiores
+    do hexágono (ex.: floresta úmida tropical: P 2000-4000 mm, ETP/P
+    0,5-1). Com `regiao_por='termica'`, a BT0t toma o lugar da BT0c (versão
+    1.4.0).
 
     Com `metodo_hexagono='centroide'`, tudo fica como na versão 1.3.0: a BT
     corrigida decide a fileira, a zona é o hexágono mais próximo no espaço
@@ -476,9 +480,9 @@ classificacao_holdridge_grade = _traduzir(
         versão 1.3.0 (para análise de sensibilidade e comparação com os
         mapas de Leemans e Elsen).
     regiao_por : {'corrigida', 'termica'}, opcional
-        Com 'faixas': 'corrigida' (padrão) tira a região da BT0c e a faixa e
-        a fileira da BTef; 'termica' as tira da BT0t e da BTt, sem a
-        correção por latitude (versão 1.4.0, para análise de sensibilidade).
+        Com 'faixas': 'corrigida' (padrão) tira a região da BT0c;
+        'termica' a tira da BT0t, sem a correção por latitude (versão
+        1.4.0, para análise de sensibilidade).
 
     Retorna
     -------
@@ -487,7 +491,7 @@ classificacao_holdridge_grade = _traduzir(
         zona em português), 'classe_en' (nome original em inglês),
         'biotemperatura' (°C), 'P_anual' e 'ETP_anual' (mm) e
         'razao_ETP' (ETP/P); com 'faixas', também 'biotemperatura_termica'
-        (BTt, °C) e 'biotemperatura_efetiva' (BTef, °C). Com `altitude`,
+        (BTt, °C) e 'biotemperatura_efetiva' (BTef, °C, só diagnóstico). Com `altitude`,
         também 'regiao' (1-7, ver HOLDRIDGE_REGIOES), 'faixa' (0-6, ver
         HOLDRIDGE_FAIXAS; 0 = basal) e 'biotemperatura_nivel_mar' (BT0t com
         'faixas', BT0 corrigida com 'centroide'; °C) e, com 'faixas',

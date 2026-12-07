@@ -1065,26 +1065,27 @@ correction, which stays flat after the peak:
 x_m = \min\left(t_{0,m} - 24,\; \frac{1}{0{.}06\,|\phi|}\right), \qquad f_m = \begin{cases} 24 + x_m - 0{.}03\,|\phi|\,x_m^2 & t_{0,m} > 24 \\ \max(t_{0,m},\,0) & t_{0,m} \le 24 \end{cases}, \qquad BT_{0c} = \frac{1}{12}\sum_{m=1}^{12} \min(f_m,\,30)
 ```
 
-The row of the hexagon and the belt come from the **effective
-biotemperature**, $BT_{0c}$ cooled by the elevation:
-
-```math
-BT_{ef} = BT_{0c} - (BT_{0t} - BT_t)
-```
-
-Without `elevation`, $t_{0,m} = t_m$ and $BT_{ef} = BT_{0c}$. At
-$\phi = 0$, $BT_{0c} = BT_{0t}$ and $BT_{ef} = BT_t$. E.g. at latitude
-10° and 28 °C at sea level, $BT_{0c}$ = 24.83 °C (tropical). With
-`region_by='thermal'`, $BT_{0t}$ and $BT_t$ take the place of $BT_{0c}$
-and $BT_{ef}$ (as in version 1.4.0). $BT$ is still the `biotemperature`
+Without `elevation`, $t_{0,m} = t_m$; at $\phi = 0$, $BT_{0c} = BT_{0t}$.
+E.g. at latitude 10° and 28 °C at sea level, $BT_{0c}$ = 24.83 °C
+(tropical). The **region** comes from the row of $BT_{0c}$; the **row of
+the hexagon** and the **altitudinal belt** come from $BT_t$, with a lock:
+if the row of $BT_t$ is that of the region or a warmer one, the belt is
+basal and the row of the hexagon is that of the region. E.g. in the Chaco
+$BT_t$ = 24.4 °C but the region is subtropical, so the location is basal
+subtropical. The monotonic correction flattens $BT_{0c}$ just above 24 °C
+in tropical lowlands; so the belt does not come from it but from $BT_t$,
+which keeps the basal–premontane transition at ~500–700 m in Costa Rica.
+The `effective_biotemperature` output, $BT_{0c} - (BT_{0t} - BT_t)$, is a
+diagnostic only. With `region_by='thermal'`, $BT_{0t}$ takes the place of
+$BT_{0c}$ (as in version 1.4.0). $BT$ is still the `biotemperature`
 output and only enters PET and $R$, that is, the choice of the hexagon
 within the row (moisture).
 
-With $BT_{ef} < 1.5$ °C the zone is polar desert. Otherwise each hexagon $k$ of
+In row 1 (< 1.5 °C) the zone is polar desert. Otherwise each hexagon $k$ of
 the chart is given by the lower limits of its biotemperature ($BT_k$: 1.5;
 3; 6; 12; 24 °C), precipitation ($P_k$: 62.5; 125; …; 8000 mm) and ratio
 ($R_k$: 0.125; 0.25; …; 16) ranges. With `hex_method='bands'`,
-$BT_{ef}$ gives the row (1.5–3; 3–6; 6–12; 12–24; ≥ 24 °C) and the zone is, among
+the row (1.5–3; 3–6; 6–12; 12–24; ≥ 24 °C) comes from $BT_t$ with the lock above and the zone is, among
 the hexagons of that row, the one with the nearest centre in the log₂ space
 of precipitation and ratio:
 
@@ -1103,8 +1104,8 @@ E.g. tropical moist forest has $BT_k = 24$, $P_k = 2000$ and $R_k = 0.5$
 (ranges 24–48 °C, 2000–4000 mm and 0.5–1). The transitional triangles of
 the chart go to the nearest hexagon. Warm temperate and subtropical share
 the same hexagons (12–24 °C): a location is subtropical if it has no frost
-(`frost=False`) or, without frost data, if $BT_{ef} \ge 12\sqrt{2} = 16.97$ °C
-(critical temperature line; $BT$ with `'nearest_centroid'`).
+(`frost=False`) or, without frost data, if $BT_t \ge 12\sqrt{2} = 16.97$ °C
+(critical temperature line; $BT_{0c}$ for the region, $BT$ with `'nearest_centroid'`).
 
 Zones (`HOLDRIDGE_ZONES`), with the ranges of each hexagon (the centre
 lies in the middle of each range, in log₂; warm temperate and subtropical
@@ -1153,9 +1154,11 @@ are split by frost or by the 16.97 °C line):
 
 **Altitudinal belts** (with `elevation`; Lugo et al., 1999). The
 latitudinal region comes from $BT_{0c}$ and the altitudinal belt from
-$BT_{ef}$, on the same scale of rows. As $BT_{ef} = BT_{0c}$ at elevation
-0, the belt is always basal at sea level, and a higher elevation never
-gives a warmer belt. With `hex_method='nearest_centroid'`, the region comes from
+$BT_t$, on the same scale of rows, with the lock (row of $BT_t$ equal to
+that of the region or warmer → basal). So the belt is always basal at sea
+level, and a higher elevation never gives a warmer belt. The premontane
+belt only exists in the tropical region. The fuzzy rule never puts the
+region below the row of $BT_t$ when $BT_{0c}$ reaches it. With `hex_method='nearest_centroid'`, the region comes from
 $BT_0$ (the corrected $BT$ of the temperatures $t_{0,m}$) and the belt from
 $BT$, as in version 1.3.0.
 
@@ -1195,15 +1198,15 @@ of the hexagon.
   belts)
 - `fuzzy` — fuzzy rule of Lugo et al. (1999) for the region (default `True`)
 - `hex_method` — `'bands'` (default: region by $BT_{0c}$, row and belt by
-  $BT_{ef}$, hexagon in the row by $P$ and $R$) or `'nearest_centroid'` (as
+  $BT_t$ with the lock, hexagon in the row by $P$ and $R$) or `'nearest_centroid'` (as
   in version 1.3.0: nearest hexagon in 3D, region and belt by the corrected
   $BT$)
 - `region_by` — with `'bands'`: `'corrected'` (default; $BT_{0c}$ and
-  $BT_{ef}$) or `'thermal'` ($BT_{0t}$ and $BT_t$, as in version 1.4.0, for
+  $BT_t$) or `'thermal'` ($BT_{0t}$ and $BT_t$, as in version 1.4.0, for
   sensitivity analysis)
 - return — `id` (1–38), `class` (zone name, as in the source),
   `biotemperature` ($BT$, °C), `thermal_biotemperature` ($BT_t$, °C) and
-  `effective_biotemperature` ($BT_{ef}$, °C), these two only with
+  `effective_biotemperature` ($BT_{0c} - (BT_{0t} - BT_t)$, °C, diagnostic only), these two only with
   `'bands'`, `P_annual`, `PET_annual` (mm) and `PET_ratio`; with
   `elevation`, also `region` (1–7), `belt` (0 = basal, 1–6 as in the
   table), `sea_level_biotemperature` ($BT_{0t}$, or $BT_0$ with
