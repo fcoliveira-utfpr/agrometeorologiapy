@@ -1,6 +1,6 @@
 # agrometeorologiapy
 
-[![PyPI](https://img.shields.io/pypi/v/agrometeorologiapy.svg)](https://pypi.org/project/agrometeorologiapy/1.5.2/)
+[![PyPI](https://img.shields.io/pypi/v/agrometeorologiapy.svg)](https://pypi.org/project/agrometeorologiapy/1.6.0/)
 [![CI](https://github.com/fcoliveira-utfpr/agrometeorologiapy/actions/workflows/ci.yml/badge.svg)](https://github.com/fcoliveira-utfpr/agrometeorologiapy/actions/workflows/ci.yml)
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/LICENSE)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fcoliveira-utfpr/agrometeorologiapy/blob/main/examples/tutorial_colab_en.ipynb)
@@ -159,7 +159,7 @@ Full name mapping: [`docs/API_PT_EN.md`](https://github.com/fcoliveira-utfpr/agr
 | `en.energy` · `energia` | Net shortwave, net longwave and net radiation |
 | `en.evapotranspiration` · `evapotranspiracao` | PET by Thornthwaite, Camargo-Maluf, Hargreaves-Samani and Priestley-Taylor; ETo by FAO Penman-Monteith; wind speed at 2 m |
 | `en.degree_days` · `grau_dias` | Physiological maturity date / sowing date by accumulated growing degree days |
-| `en.water_balance` · `balanco_hidrico` | Climatic and crop water balance (Thornthwaite & Mather), with the WRSI |
+| `en.water_balance` · `balanco_hidrico` | Climatic, sequential (historical series) and crop water balance (Thornthwaite & Mather), with the WRSI |
 | `en.climate_classification` · `classificacao_climatica` | Köppen-Geiger, Thornthwaite, Camargo and Holdridge, for one location or on a grid (rasters) |
 | `en.crop_yield` · `produtividade` | FAO Agro-Ecological Zone model (Doorenbos & Kassam): temperature corrections for C3/C4 crops, gross potential productivity, LAI and respiration corrections, potential yield (daily, dekadal or monthly) and attainable yield (by phase or in a single step) with climatic efficiency |
 | `en.precipitation` · `precipitacao` | Mixed gamma distribution of rainfall, dependable precipitation, empirical exceedance probability, dry spells, SPI and SPEI with drought classes |
@@ -183,7 +183,7 @@ metadata are in
   author  = {de Oliveira, Fabricio C.},
   title   = {agrometeorologiapy: agrometeorology formulas in Python},
   year    = {2026},
-  version = {1.5.2},
+  version = {1.6.0},
   url     = {https://github.com/fcoliveira-utfpr/agrometeorologiapy}
 }
 ```

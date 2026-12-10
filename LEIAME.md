@@ -1,6 +1,6 @@
 # agrometeorologiapy
 
-[![PyPI](https://img.shields.io/pypi/v/agrometeorologiapy.svg)](https://pypi.org/project/agrometeorologiapy/1.5.2/)
+[![PyPI](https://img.shields.io/pypi/v/agrometeorologiapy.svg)](https://pypi.org/project/agrometeorologiapy/1.6.0/)
 [![CI](https://github.com/fcoliveira-utfpr/agrometeorologiapy/actions/workflows/ci.yml/badge.svg)](https://github.com/fcoliveira-utfpr/agrometeorologiapy/actions/workflows/ci.yml)
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/LICENSE)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fcoliveira-utfpr/agrometeorologiapy/blob/main/examples/tutorial_colab.ipynb)
@@ -136,7 +136,7 @@ Correspondência completa dos nomes: [`docs/API_PT_EN.md`](https://github.com/fc
 | `energia` · `en.energy` | Saldo de radiação, balanço de ondas curtas e longas |
 | `evapotranspiracao` · `en.evapotranspiration` | ETP por Thornthwaite, Camargo-Maluf, Hargreaves-Samani, Priestley-Taylor; ETo por Penman-Monteith FAO-56; conversão do vento para 2 m |
 | `grau_dias` · `en.degree_days` | Data de maturação fisiológica / data de semeadura por acúmulo de graus-dia |
-| `balanco_hidrico` · `en.water_balance` | Balanço hídrico climatológico e de cultura (Thornthwaite & Mather) |
+| `balanco_hidrico` · `en.water_balance` | Balanço hídrico climatológico, sequencial (séries históricas) e de cultura (Thornthwaite & Mather) |
 | `classificacao_climatica` · `en.climate_classification` | Köppen-Geiger, Thornthwaite, Camargo e Holdridge, para um local ou em grade (rasters) |
 | `produtividade` · `en.crop_yield` | Zona Agroecológica da FAO (Doorenbos & Kassam): correções de temperatura cTn e cTc (C3/C4), PPBp, CIAF, CR, produtividade potencial (PPf, em escala diária, decendial ou mensal) e atingível (PA, por fase ou em etapa única) com eficiência climática |
 | `precipitacao` · `en.precipitation` | Distribuição gama mista da chuva, chuva provável, probabilidade empírica de excedência, veranicos, SPI e SPEI com classes de seca |
@@ -160,7 +160,7 @@ citação estão no
   author  = {de Oliveira, Fabricio C.},
   title   = {agrometeorologiapy: agrometeorology formulas in Python},
   year    = {2026},
-  version = {1.5.2},
+  version = {1.6.0},
   url     = {https://github.com/fcoliveira-utfpr/agrometeorologiapy}
 }
 ```

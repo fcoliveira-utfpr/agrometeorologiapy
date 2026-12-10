@@ -760,6 +760,19 @@ Module `agrometeorologiapy.en.water_balance` (Portuguese API:
 `agrometeorologiapy.balanco_hidrico`). The functions implement the
 sequential accounting method of Thornthwaite & Mather (1955).
 
+**Rules shared by all functions:**
+- **Decreasing AWC** (only in the crop and in the sequential balance with
+  a time-varying AWC): before the period's balance, the storage above the
+  new AWC leaves the root zone as surplus —
+  $`transf = \max(STO_{i-1} - AWC_i, 0)`$, the period's balance starts
+  from $STO_{i-1} - transf$, and $SUR_i = transf + \ldots$. When the AWC
+  rises, the storage is kept (the new layer enters dry). So, in every
+  period, $P_i = ETa_i + SUR_i + \Delta STO_i$, with
+  $\Delta STO_i = STO_i - STO_{i-1}$ taken before the clipping.
+- **AWC = 0** (bare rock): $STO = 0$, $ETa = \min(P, PET)$,
+  $SUR = \max(P - PET, 0)$ and $DEF = \max(PET - P, 0)$. A negative AWC
+  is an error; NaN means a location without data.
+
 ### `climatic_water_balance(df, AWC=100.0, cyclic=True)` · pt: `balanco_hidrico_climatologico`
 For each period (month) $i$:
 
@@ -827,7 +840,7 @@ normal).
 - `P`, `PET` — arrays of shape `(12, ...)`, in mm/month, January to
   December along the first axis
 - `AWC` — scalar or array with the shape of the spatial dimensions, in mm
-  (> 0; use NaN for locations without data)
+  (≥ 0; 0 = bare rock; use NaN for locations without data)
 - `cyclic` — equilibrium initial storage of the annual cycle (default) or
   full soil before January
 - `tol`, `max_iter` — tolerance (mm) and maximum number of annual cycles
@@ -857,6 +870,31 @@ WRSI = \frac{ETa}{ETc}
   root growth
 - $WRSI$ (return, column `WRSI`) — water requirement satisfaction index,
   dimensionless (0–1: the closer to 1, the lower the crop's water stress)
+- the soil starts full, $STO_0 = AWC_1$ (AWC of the first period); $\Delta
+  STO$ of the first period is measured from it
+
+### `sequential_water_balance_grid(P, PET, AWC=100.0, sto_initial=None, spinup_years=3, tol=0.1, max_iter=100)` · pt: `balanco_hidrico_sequencial_grade`
+Sequential water balance over a monthly time series of any length (e.g.
+760 months), vectorized with numpy for many locations (loop only over
+time). Same equations as `climatic_water_balance` (exponential drying
+$STO_i = STO_{i-1} \cdot e^{(P_i - PET_i)/AWC_i}$), with the storage
+running on from one month to the next along the whole series, and the
+shared rules above (decreasing AWC and AWC = 0).
+
+**Where:**
+- `P`, `PET` — arrays of shape `(T, ...)`, in mm/month, time along the
+  first axis
+- `AWC` — fixed per location (scalar or shape `(...)`) or varying in time
+  (shape `(T, ...)`, e.g. a crop calendar), in mm (≥ 0)
+- `sto_initial` — storage before the first month, in mm; if `None`,
+  spin-up: starts from $STO = AWC$ and repeats the first `spinup_years`
+  years, each run starting from the final storage of the previous one,
+  until it changes by less than `tol` (mm), with at most `max_iter` runs
+- missing data — where P, PET or AWC of a month is NaN, that month's
+  outputs are NaN and the previous storage is carried over to the next
+  month
+- return — `dict` of `(T, ...)` arrays: `STO`, `ETa`, `DEF`, `SUR`, `dSTO`
+  and `STO_rel` $= STO / AWC$ (0 where AWC = 0)
 
 ---
 

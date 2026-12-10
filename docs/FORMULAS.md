@@ -711,8 +711,21 @@ retrocede).
 
 ## 8. Balanço Hídrico
 
-Módulo `agrometeorologiapy.balanco_hidrico`. Ambas as funções implementam o
+Módulo `agrometeorologiapy.balanco_hidrico`. Todas as funções implementam o
 método de contabilidade sequencial de Thornthwaite & Mather (1955).
+
+**Regras comuns a todas as funções:**
+- **CAD que diminui** (só na de cultura e na sequencial com CAD variável):
+  antes do balanço do período, o ARM acima da nova CAD sai da zona
+  radicular como excedente — $`transf = \max(ARM_{i-1} - CAD_i, 0)`$, e o
+  balanço do período parte de $ARM_{i-1} - transf$, com
+  $EXC_i = transf + \ldots$. Quando a CAD aumenta, o ARM é mantido (a
+  camada nova entra seca). Assim, em todo período,
+  $P_i = ETR_i + EXC_i + ALT_i$, com $ALT_i = ARM_i - ARM_{i-1}$ medido
+  antes do recorte.
+- **CAD = 0** (afloramento rochoso): $ARM = 0$, $ETR = \min(P, ETP)$,
+  $EXC = \max(P - ETP, 0)$ e $DEF = \max(ETP - P, 0)$. CAD negativa é
+  erro; NaN significa local sem dado.
 
 ### `balanco_hidrico_climatologico(df, CAD=100.0, ciclico=True)`
 Para cada período (mês) $i$:
@@ -780,7 +793,7 @@ normal mensal).
 - `P`, `ETP` — arrays de formato `(12, ...)`, em mm/mês, com janeiro a
   dezembro no primeiro eixo
 - `CAD` — escalar ou array com o formato das dimensões espaciais, em mm
-  (> 0; use NaN para locais sem dado)
+  (≥ 0; 0 = afloramento rochoso; use NaN para locais sem dado)
 - `ciclico` — armazenamento inicial de equilíbrio do ciclo anual (padrão)
   ou solo cheio antes de janeiro
 - `tol`, `max_iter` — tolerância (mm) e número máximo de ciclos anuais na
@@ -811,6 +824,30 @@ ISNA = \frac{ETR}{ETc}
 - $ISNA$ (retorno, coluna `ISNA`) — Índice de Satisfação das Necessidades
   de Água, adimensional (0–1: quanto mais próximo de 1, menor o estresse
   hídrico da cultura)
+- o solo parte cheio, $ARM_0 = CAD_1$ (CAD do primeiro período); o $ALT$ do
+  primeiro período é medido a partir dele
+
+### `balanco_hidrico_sequencial_grade(P, ETP, CAD=100.0, arm_inicial=None, anos_spinup=3, tol=0.1, max_iter=100)`
+Balanço hídrico sequencial sobre uma série mensal de qualquer comprimento
+(ex.: 760 meses), vetorizado com numpy para muitos locais (laço só no
+tempo). Mesmas equações de `balanco_hidrico_climatologico` (secagem
+exponencial $ARM_i = ARM_{i-1} \cdot e^{(P_i - ETP_i)/CAD_i}$), com o
+armazenamento seguindo de um mês para o outro ao longo de toda a série, e
+as regras comuns acima (CAD que diminui e CAD = 0).
+
+**Onde:**
+- `P`, `ETP` — arrays de formato `(T, ...)`, em mm/mês, com o tempo no
+  primeiro eixo
+- `CAD` — fixa por local (escalar ou formato `(...)`) ou variável no tempo
+  (formato `(T, ...)`, ex.: calendário de culturas), em mm (≥ 0)
+- `arm_inicial` — ARM antes do primeiro mês, em mm; se `None`, spin-up:
+  parte de $ARM = CAD$ e repete os primeiros `anos_spinup` anos, cada
+  rodada partindo do ARM final da anterior, até ele variar menos que `tol`
+  (mm), com no máximo `max_iter` rodadas
+- falhas — onde P, ETP ou CAD de um mês é NaN, as saídas daquele mês são
+  NaN e o ARM anterior é mantido para o mês seguinte
+- retorno — `dict` com arrays `(T, ...)`: `ARM`, `ETR`, `DEF`, `EXC`, `ALT`
+  e `ARM_rel` $= ARM / CAD$ (0 onde CAD = 0)
 
 ---
 

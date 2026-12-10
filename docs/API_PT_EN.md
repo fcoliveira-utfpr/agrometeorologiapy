@@ -129,6 +129,7 @@ Rnl é positivo e Rn = Rns − Rnl. A docstring em inglês deixa isso explícito
 | `balanco_hidrico_climatologico(df, CAD=100.0, ciclico=True)` | `climatic_water_balance(df, AWC=100.0, cyclic=True)` | CAD → AWC (available water capacity) |
 | `balanco_hidrico_climatologico_grade(P, ETP, CAD=100.0, ciclico=True, tol=0.01, max_iter=100)` | `climatic_water_balance_grid(P, PET, AWC=100.0, cyclic=True, tol=0.01, max_iter=100)` | ETP → PET |
 | `balanco_hidrico_cultura(df)` | `crop_water_balance(df)` | — |
+| `balanco_hidrico_sequencial_grade(P, ETP, CAD=100.0, arm_inicial=None, anos_spinup=3, tol=0.1, max_iter=100)` | `sequential_water_balance_grid(P, PET, AWC=100.0, sto_initial=None, spinup_years=3, tol=0.1, max_iter=100)` | arm_inicial → sto_initial, anos_spinup → spinup_years |
 
 Colunas (Thornthwaite & Mather, 1955; Frère & Popov, 1979):
 
@@ -139,6 +140,7 @@ Colunas (Thornthwaite & Mather, 1955; Frère & Popov, 1979):
 | CAD | AWC | available water capacity |
 | P-ETP | P-PET | — |
 | ARM | STO | soil water storage |
+| ARM_rel | STO_rel | relative soil water storage (STO/AWC) |
 | NEG.ACUM | APWL | accumulated potential water loss |
 | ALT | dSTO | change in soil water storage |
 | ETR | ETa | actual evapotranspiration |

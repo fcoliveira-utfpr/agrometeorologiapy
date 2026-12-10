@@ -3,7 +3,7 @@
 Funções para radiação solar, temperatura, umidade do ar, balanço de
 energia, evapotranspiração (Thornthwaite, Camargo-Maluf, Hargreaves-Samani,
 Priestley-Taylor, Penman-Monteith FAO-56), grau-dias, balanço hídrico
-(climatológico e de cultura), classificação climática (Köppen-Geiger,
+(climatológico, sequencial e de cultura), classificação climática (Köppen-Geiger,
 Thornthwaite, Camargo e Holdridge), produtividade potencial e atingível
 (Zona Agroecológica da FAO), precipitação e seca (probabilidades,
 veranicos, SPI e SPEI), riscos agroclimáticos (geada, estresse térmico e
@@ -31,6 +31,7 @@ from .balanco_hidrico import (
     balanco_hidrico_climatologico,
     balanco_hidrico_climatologico_grade,
     balanco_hidrico_cultura,
+    balanco_hidrico_sequencial_grade,
 )
 from .classificacao_climatica import (
     classificacao_camargo,
@@ -110,7 +111,7 @@ from .umidade import (
     umidade_saturacao,
 )
 
-__version__ = "1.5.2"
+__version__ = "1.6.0"
 
 __all__ = [
     "sind", "cosd", "tand", "acosd",
@@ -129,7 +130,7 @@ __all__ = [
     "eto_penman_monteith_fao56",
     "data_maturacao_fisiologica", "data_semeadura",
     "balanco_hidrico_climatologico", "balanco_hidrico_climatologico_grade",
-    "balanco_hidrico_cultura",
+    "balanco_hidrico_cultura", "balanco_hidrico_sequencial_grade",
     "classificacao_koppen", "classificacao_koppen_grade",
     "classificacao_thornthwaite", "classificacao_thornthwaite_grade",
     "classificacao_camargo", "classificacao_camargo_grade",

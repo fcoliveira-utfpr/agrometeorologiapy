@@ -64,6 +64,7 @@ from .water_balance import (
     climatic_water_balance,
     climatic_water_balance_grid,
     crop_water_balance,
+    sequential_water_balance_grid,
 )
 from .climate_classification import (
     camargo_classification,
@@ -166,6 +167,7 @@ __all__ = [
     "climatic_water_balance",
     "climatic_water_balance_grid",
     "crop_water_balance",
+    "sequential_water_balance_grid",
     # climate_classification
     "koppen_classification",
     "koppen_classification_grid",

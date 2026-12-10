@@ -2,6 +2,45 @@
 
 ## [Não lançado]
 
+## [1.6.0] - 2026-12-10
+
+### Adicionado
+- **`balanco_hidrico_sequencial_grade`** (`sequential_water_balance_grid`):
+  balanço hídrico sequencial de Thornthwaite & Mather sobre séries mensais
+  de qualquer comprimento (ex.: 760 meses), com P e ETP de formato
+  `(T, ...)`, vetorizado sobre os pixels (laço só no tempo). A CAD pode ser
+  fixa por pixel ou variável no tempo, `(T, ...)` (calendário de culturas).
+  Sem `arm_inicial`, faz spin-up: parte de ARM = CAD e repete os primeiros
+  `anos_spinup` anos (padrão 3) até o ARM variar menos que `tol` (padrão
+  0,1 mm). Um mês com NaN em P, ETP ou CAD sai NaN e o ARM anterior segue
+  para o mês seguinte. Retorna ARM, ETR, DEF, EXC, ALT e `ARM_rel`
+  (ARM/CAD). A normal repetida 60 anos reproduz, no último ano,
+  `balanco_hidrico_climatologico_grade(..., ciclico=True)` (< 0,1 mm).
+- **CAD = 0 (afloramento rochoso)** aceita em
+  `balanco_hidrico_climatologico_grade` (e, por ela, em
+  `balanco_hidrico_climatologico`), `balanco_hidrico_cultura` e na nova
+  sequencial: ARM = 0, ETR = min(P, ETP), EXC = max(P − ETP, 0),
+  DEF = max(ETP − P, 0). CAD negativa continua sendo erro; NaN continua
+  significando "sem dado".
+
+### Corrigido
+- **`balanco_hidrico_cultura`: primeiro período seco.** O ALT do 1º período
+  era forçado a 0, embora o solo parta cheio (ARM = CAD do 1º período);
+  com o 1º período seco, a ETR saía igual à chuva. Ex.: Chuva 0, ETc 50,
+  CAD 100 → ETR era 0, agora 100 − 100·e^−0,5 = 39,35 mm (DEF 10,65 mm).
+  Se o 1º período é úmido, nada muda.
+- **`balanco_hidrico_cultura`: CAD que diminui.** No período seco, o ARM
+  anterior não era recortado à nova CAD: o ARM passava da CAD, a ETR
+  passava da ETc, surgia EXC em período seco e a massa não fechava. Ex.:
+  CAD 100 → 20 com Chuva 0 e ETc 5: ARM era 77,88 mm e ETR 22,12 mm; agora
+  o excesso (80 mm) sai como EXC, ARM = 20·e^−0,25 = 15,58 mm e
+  ETR = 4,42 mm. Quando a CAD aumenta, o ARM é mantido, como antes. Em todo
+  período vale Chuva = ETR + EXC + ALT.
+- `balanco_hidrico_climatologico_grade`: num local sem dado (NaN em P, ETP
+  ou CAD), a ETR dos meses úmidos saía igual à ETP em vez de NaN; agora
+  todas as saídas desse mês e dos seguintes são NaN. Resultados com dados
+  completos não mudam.
+
 ## [1.5.2] - 2026-12-07
 
 ### Corrigido
