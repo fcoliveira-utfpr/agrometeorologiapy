@@ -184,7 +184,7 @@ metadata are in
   title   = {agrometeorologiapy: agrometeorology formulas in Python},
   year    = {2026},
   version = {1.7.0},
-  doi     = {10.5281/zenodo.25064450},
+  doi     = {10.5281/zenodo.25064449},
   url     = {https://github.com/fcoliveira-utfpr/agrometeorologiapy}
 }
 ```
