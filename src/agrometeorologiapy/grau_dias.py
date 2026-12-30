@@ -45,9 +45,51 @@ def _pos_semeadura(resultado, kw):
 _traduzir = tradutor(__name__)
 
 __all__ = [
+    "graus_dia",
     "data_maturacao_fisiologica",
     "data_semeadura",
 ]
+
+
+graus_dia = _traduzir(
+    _en.growing_degree_days, "graus_dia", {},
+    doc="""
+    Graus-dia diários (GDi) pelo método do triângulo, vetorizados.
+
+    - Se Tmax <= Tb: GDi = 0
+    - Se Tb < Tmin:  GDi = (Tmax + Tmin)/2 - Tb
+    - Se Tb >= Tmin: GDi = (Tmax - Tb)^2 / [2*(Tmax - Tmin)]
+
+    Com a temperatura-base superior (Tu), Tmax e Tmin são antes limitadas a Tu.
+
+    `data_maturacao_fisiologica` e `data_semeadura` usam a mesma regra, mas
+    com a coluna Tmed que recebem no lugar de (Tmax + Tmin)/2, e sem Tu.
+
+    Parâmetros
+    ----------
+    Tmax, Tmin : float ou array_like
+        Temperaturas máxima e mínima diárias do ar, em °C.
+    Tb : float ou array_like
+        Temperatura base (inferior) da cultura, em °C.
+    Tu : float ou array_like, opcional
+        Temperatura-base superior, em °C, acima da qual o desenvolvimento
+        não acelera mais. Deve ser maior que `Tb`. Padrão None (sem limite).
+
+    Retorna
+    -------
+    GDi : float ou array_like
+        Graus-dia diários, em °C·dia (a Series mantém o índice).
+        Temperaturas ausentes (NaN) dão NaN.
+
+    Exemplos
+    --------
+    >>> graus_dia(30, 20, 10)
+    15.0
+    >>> graus_dia(5, 0, 10)
+    0.0
+    >>> graus_dia([30, 20, 38], [20, 5, 26], Tb=10, Tu=32).round(2).tolist()
+    [15.0, 3.33, 19.0]
+    """)
 
 
 data_maturacao_fisiologica = _traduzir(
@@ -65,8 +107,12 @@ data_maturacao_fisiologica = _traduzir(
     constante térmica do ciclo (CT).
 
     Regra de cálculo do GD diário (GDi):
+    - Se Tmax <= Tb: GDi = 0
     - Se Tb < Tmin:  GDi = Tmed - Tb
     - Se Tb >= Tmin: GDi = (Tmax - Tb)^2 / [2*(Tmax - Tmin)]
+
+    É a regra de `graus_dia`, mas com a Tmed da coluna 'Tmed' de `df`, como
+    recebida, e não (Tmax + Tmin)/2.
 
     Parâmetros
     ----------
@@ -113,8 +159,12 @@ data_semeadura = _traduzir(
     a constante térmica do ciclo (CT).
 
     Regra de cálculo do GD diário (GDi):
+    - Se Tmax <= Tb: GDi = 0
     - Se Tb < Tmin:  GDi = Tmed - Tb
     - Se Tb >= Tmin: GDi = (Tmax - Tb)^2 / [2*(Tmax - Tmin)]
+
+    É a regra de `graus_dia`, mas com a Tmed da coluna 'Tmed' de `df`, como
+    recebida, e não (Tmax + Tmin)/2.
 
     Parâmetros
     ----------

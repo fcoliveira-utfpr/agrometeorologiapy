@@ -55,9 +55,10 @@ Agro-Ecological Zones).
 | `fator_correcao_distancia(NDA)` | `inverse_relative_distance(doy)` | NDA → doy | inverse relative distance Earth-Sun, dr (eq. 23) |
 | `irradiancia_extraterrestre(lat, declinacao, Hn, dD2)` | `extraterrestrial_radiation(lat, declination, ws, dr)` | Hn → ws, dD2 → dr | extraterrestrial radiation, Ra (eq. 21) |
 | `insolacao(N, Tmax, Tmin, lat, k=0.19)` | `sunshine_duration(N, Tmax, Tmin, lat, k=0.19)` | — | actual duration of sunshine, n |
-| `Qg_angstrom(insolacao, N, Qo, lat, b=0.52)` | `solar_radiation_angstrom(n, N, Ra, lat, b=0.52)` | insolacao → n, Qo → Ra | solar radiation, Rs; Angstrom formula (eq. 35) |
+| `Qg_angstrom(insolacao, N, Qo, lat, b=0.52, a=None)` | `solar_radiation_angstrom(n, N, Ra, lat, b=0.52, a=None)` | insolacao → n, Qo → Ra | solar radiation, Rs; Angstrom formula (eq. 35) |
 | `relacao_n_N(Qg, Qo, lat, b=0.52, a=None, limitar=True)` | `relative_sunshine_duration(Rs, Ra, lat, b=0.52, a=None, clip=True)` | Qg → Rs, Qo → Ra, limitar → clip | relative sunshine duration, n/N (eq. 35) |
 | `Qg_hargreaves(Tmax, Tmin, Qo, k=0.16)` | `solar_radiation_hargreaves(Tmax, Tmin, Ra, k=0.16)` | Qo → Ra | Hargreaves' radiation formula, kRs (eq. 50) |
+| `Qg_ceu_claro(Qo, A)` | `clear_sky_radiation(Ra, z)` | Qo → Ra, A → z | clear-sky solar radiation, Rso (eq. 37) |
 
 ¹ Em português, "nascer" (Pereira et al., 2002); na FAO-56, "sunset". O valor é
 o mesmo, por simetria.
@@ -75,6 +76,7 @@ o mesmo, por simetria.
 |---|---|---|---|
 | `es_tetens(T_ar)` | `saturation_vapour_pressure(T)` | T_ar → T | saturation vapour pressure, e°(T) (eq. 11) |
 | `ea_umidade(es, UR)` | `actual_vapour_pressure(es, RH)` | UR → RH | actual vapour pressure, ea |
+| `ea_umidade_extremos(Tmax, Tmin, URmax, URmin)` | `actual_vapour_pressure_rh(Tmax, Tmin, RHmax, RHmin)` | URmax → RHmax, URmin → RHmin | actual vapour pressure, ea (eq. 17) |
 | `deficit_saturacao(es, ea)` | `vapour_pressure_deficit(es, ea)` | — | vapour pressure deficit, es − ea |
 | `patm_altitude(A)` | `atmospheric_pressure(z)` | A → z | atmospheric pressure, P (eq. 7) |
 | `umidade_absoluta(ea, T_ar_C)` | `absolute_humidity(ea, T)` | T_ar_C → T | absolute humidity |
@@ -110,6 +112,7 @@ Rnl é positivo e Rn = Rns − Rnl. A docstring em inglês deixa isso explícito
 
 | Português | Inglês | Parâmetros |
 |---|---|---|
+| `graus_dia(Tmax, Tmin, Tb, Tu=None)` | `growing_degree_days(Tmax, Tmin, Tb, Tu=None)` | — |
 | `data_maturacao_fisiologica(df, Tb, CT, dia_semeadura, mes_semeadura, intervalo='d', ano=2023)` | `maturity_date(df, Tb, TT, sowing_day, sowing_month, interval='d', year=2023)` | CT → TT (thermal time, °C·day) |
 | `data_semeadura(df, Tb, CT, dia_maturacao, mes_maturacao, intervalo='d', ano=2023)` | `sowing_date(df, Tb, TT, maturity_day, maturity_month, interval='d', year=2023)` | — |
 

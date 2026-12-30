@@ -51,10 +51,15 @@ def pet_thornthwaite(df, col_T='T_mean_C', lat=None):
     df = df.copy()
     T = df[col_T].to_numpy(dtype=float)
 
-    i = np.where(T > 0, (T / 5) ** 1.514, 0)
+    # Months with T <= 0 °C have no heat index and no PET: the powers below are
+    # computed only for the others (a negative base would give NaN).
+    warm = T > 0
+    i = np.zeros_like(T)
+    i[warm] = (T[warm] / 5) ** 1.514
     I = i.sum()
     a = 6.75e-7 * I ** 3 - 7.71e-5 * I ** 2 + 1.792e-2 * I + 0.49239
-    PET_unadj = np.where(T > 0, 16 * (10 * T / I) ** a, 0)
+    PET_unadj = np.zeros_like(T)
+    PET_unadj[warm] = 16 * (10 * T[warm] / I) ** a
     # Above 26.5 °C the original method uses a table, not the exponential equation.
     PET_unadj = np.where(T >= 26.5, -415.85 + 32.24 * T - 0.43 * T ** 2, PET_unadj)
 
@@ -94,7 +99,8 @@ def pet_camargo(df, col_T='T_mean_C', lat=None):
     df : pandas.DataFrame
         Copy of the input with the added columns 'Ra_MJ_m2day'
         (extraterrestrial radiation, MJ m-2 day-1), 'Ra_mm_day' (its
-        evaporation equivalent, mm/day) and 'PET_mm_month' (mm/month).
+        evaporation equivalent, mm/day) and 'PET_mm_month' (mm/month; zero
+        in months with mean temperature below 0 °C).
     """
     df = df.copy()
     T = df[col_T].to_numpy(dtype=float)
@@ -127,7 +133,8 @@ def pet_camargo(df, col_T='T_mean_C', lat=None):
     else:
         F = 0.011
 
-    PET = F * Ra_mm * T * _DAYS_IN_MONTH
+    # Below 0 °C the equation would give a negative PET: limited to zero.
+    PET = F * Ra_mm * np.maximum(T, 0) * _DAYS_IN_MONTH
 
     df['Ra_MJ_m2day'] = np.round(Ra_MJ, 2)
     df['Ra_mm_day'] = np.round(Ra_mm, 2)

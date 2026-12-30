@@ -25,6 +25,7 @@ __all__ = [
     "solar_radiation_angstrom",
     "relative_sunshine_duration",
     "solar_radiation_hargreaves",
+    "clear_sky_radiation",
 ]
 
 
@@ -273,10 +274,12 @@ def sunshine_duration(N, Tmax, Tmin, lat, k=0.19):
     return (N / 0.52) * (k * (Tmax - Tmin) ** 0.5 - 0.29 * cosd(lat))
 
 
-def solar_radiation_angstrom(n, N, Ra, lat, b=0.52):
+def solar_radiation_angstrom(n, N, Ra, lat, b=0.52, a=None):
     """
-    Solar radiation (Rs) by the Angstrom formula (FAO-56 eq. 35), in the
-    Glover-McCulloch variant with a = 0.29 cos(lat).
+    Solar radiation (Rs) by the Angstrom formula (FAO-56 eq. 35), by default
+    in the Glover-McCulloch variant with a = 0.29 cos(lat).
+
+    Rs = (a + b n/N) Ra
 
     Parameters
     ----------
@@ -290,13 +293,24 @@ def solar_radiation_angstrom(n, N, Ra, lat, b=0.52):
         Latitude, in degrees (negative in the southern hemisphere).
     b : float, optional
         Empirical regression coefficient. Default 0.52.
+    a : float, optional
+        Intercept. Default None, which uses a = 0.29 cos(lat). For the
+        FAO-56 standard, use a=0.25 and b=0.50 (`lat` then has no effect).
 
     Returns
     -------
     Rs : float
         Solar radiation, in MJ m-2 day-1.
+
+    Examples
+    --------
+    FAO-56, Example 18 (Brussels, 6 July), with the FAO-56 coefficients:
+
+    >>> round(solar_radiation_angstrom(9.25, 16.1, 41.09, 50.8, b=0.50, a=0.25), 1)
+    22.1
     """
-    a = 0.29 * cosd(lat)
+    if a is None:
+        a = 0.29 * cosd(lat)
     return Ra * (a + b * n / N)
 
 
@@ -369,3 +383,34 @@ def solar_radiation_hargreaves(Tmax, Tmin, Ra, k=0.16):
         Solar radiation, in MJ m-2 day-1.
     """
     return k * (Tmax - Tmin) ** 0.5 * Ra
+
+
+def clear_sky_radiation(Ra, z):
+    """
+    Clear-sky solar radiation (Rso, FAO-56 eq. 37): the solar radiation that
+    would reach the surface on a cloudless day, for when no calibrated
+    Angstrom coefficients are available.
+
+    Rso = (0.75 + 2e-5 z) Ra
+
+    Parameters
+    ----------
+    Ra : float or array_like
+        Extraterrestrial radiation, in MJ m-2 day-1.
+    z : float or array_like
+        Elevation above sea level, in m.
+
+    Returns
+    -------
+    Rso : float or array_like
+        Clear-sky solar radiation, in MJ m-2 day-1 (used in
+        `net_longwave_radiation`).
+
+    Examples
+    --------
+    FAO-56, Example 18 (Brussels, 6 July):
+
+    >>> round(clear_sky_radiation(41.09, 100), 2)
+    30.9
+    """
+    return (0.75 + 2e-5 * z) * Ra

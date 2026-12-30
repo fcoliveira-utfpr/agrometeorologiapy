@@ -246,8 +246,8 @@ n = \frac{N}{0{.}52} \cdot \left[ k \sqrt{T_{max} - T_{min}} - 0{.}29 \cos(\varp
 - $k$ — empirical coefficient, dimensionless (0.16 for inland regions, 0.19
   — the function's default — for coastal regions)
 
-### `solar_radiation_angstrom(n, N, Ra, lat, b=0.52)` · pt: `Qg_angstrom`
-Angstrom formula (FAO-56 eq. 35), in the Glover-McCulloch variant:
+### `solar_radiation_angstrom(n, N, Ra, lat, b=0.52, a=None)` · pt: `Qg_angstrom`
+Angstrom formula (FAO-56 eq. 35), by default in the Glover-McCulloch variant:
 
 ```math
 a = 0{.}29 \cos(\varphi)
@@ -263,7 +263,8 @@ R_s = R_a \cdot \left( a + b \cdot \frac{n}{N} \right) \quad [\text{MJ m}^{-2}\t
 - $N$ — daylight hours, in hours
 - $R_a$ (`Ra`) — extraterrestrial radiation, in MJ m⁻² day⁻¹
 - $\varphi$ (`lat`) — latitude of the location, in degrees
-- $a$ — regression coefficient derived from latitude, dimensionless
+- $a$ — intercept, dimensionless (default `None`: $0{.}29 \cos\varphi$);
+  the FAO-56 standard is `a=0.25` with `b=0.50`
 - $b$ — empirical regression coefficient, dimensionless (default 0.52)
 
 ### `relative_sunshine_duration(Rs, Ra, lat, b=0.52, a=None, clip=True)` · pt: `relacao_n_N`
@@ -299,6 +300,18 @@ R_s = k_{Rs} \sqrt{T_{max} - T_{min}} \cdot R_a \quad [\text{MJ m}^{-2}\text{day
 - $R_a$ (`Ra`) — extraterrestrial radiation, in MJ m⁻² day⁻¹
 - $k_{Rs}$ (`k`) — adjustment coefficient, dimensionless (0.16 — the
   function's default — for inland regions, 0.19 for coastal regions)
+
+### `clear_sky_radiation(Ra, z)` · pt: `Qg_ceu_claro`
+Clear-sky solar radiation (FAO-56 eq. 37), used in `net_longwave_radiation`:
+
+```math
+R_{so} = (0{.}75 + 2 \times 10^{-5} z) \cdot R_a \quad [\text{MJ m}^{-2}\text{day}^{-1}]
+```
+
+**Where:**
+- $R_{so}$ (return) — clear-sky solar radiation, in MJ m⁻² day⁻¹
+- $R_a$ (`Ra`) — extraterrestrial radiation, in MJ m⁻² day⁻¹
+- $z$ — elevation above sea level, in m
 
 ---
 
@@ -360,6 +373,21 @@ e_a = e_s \cdot \frac{RH}{100}
 - $e_a$ (return) — actual vapour pressure, in kPa
 - $e_s$ (`es`) — saturation vapour pressure, in kPa
 - $RH$ (`RH`) — relative humidity, in % (e.g. 65)
+
+### `actual_vapour_pressure_rh(Tmax, Tmin, RHmax, RHmin)` · pt: `ea_umidade_extremos`
+From the daily extremes of temperature and relative humidity (FAO-56 eq. 17):
+
+```math
+e_a = \frac{e_s(T_{min}) \dfrac{RH_{max}}{100} + e_s(T_{max}) \dfrac{RH_{min}}{100}}{2}
+```
+
+**Where:**
+- $e_a$ (return) — actual vapour pressure, in kPa
+- $e_s(T)$ — saturation vapour pressure at $T$ (`saturation_vapour_pressure`), in kPa
+- $T_{max}$, $T_{min}$ (`Tmax`, `Tmin`) — daily maximum and minimum
+  temperatures, in °C
+- $RH_{max}$, $RH_{min}$ (`RHmax`, `RHmin`) — daily maximum and minimum
+  relative humidity, in %
 
 ### `vapour_pressure_deficit(es, ea)` · pt: `deficit_saturacao`
 
@@ -431,7 +459,7 @@ T_{dew} = \frac{237{.}3 \, x}{7{.}5 - x} \quad [°C]
 
 **Where:**
 - $T_{dew}$ (return) — dewpoint temperature, in °C
-- $e_a$ (`ea`) — actual vapour pressure, in kPa
+- $e_a$ (`ea`) — actual vapour pressure, in kPa (scalar, array or Series)
 - $x$ — auxiliary variable (logarithm of the ratio $e_a/0{.}6108$),
   dimensionless
 
@@ -589,7 +617,7 @@ The F coefficient depends on the **annual** mean temperature
 - $F = 0{.}0110$ if $\bar{T}_{annual} \ge 24°C$
 
 ```math
-PET = F \cdot R_{a,mm} \cdot T \cdot \text{days}_{\text{month}} \quad [\text{mm/month}]
+PET = F \cdot R_{a,mm} \cdot \max(T, 0) \cdot \text{days}_{\text{month}} \quad [\text{mm/month}]
 ```
 
 **Where:**
@@ -603,6 +631,7 @@ PET = F \cdot R_{a,mm} \cdot T \cdot \text{days}_{\text{month}} \quad [\text{mm/
 - $\bar{T}_{annual}$ — annual mean temperature (mean of the 12 input
   monthly temperatures), in °C
 - $T$ (`col_T` column of `df`) — mean temperature for each month, in °C
+  (below 0 °C, $PET = 0$)
 - $\text{days}_{\text{month}}$ — actual number of days in the month (28–31)
 
 ### `pet_hargreaves_samani(Ra, Tmax, Tmin, Tmean)` · pt: `etp_hargreaves_samani`
@@ -697,9 +726,11 @@ ET_o = \frac{0{.}408 \, \Delta (R_n - G) + \gamma \cdot \frac{900}{T_{mean}+273}
 Module `agrometeorologiapy.en.degree_days` (Portuguese API:
 `agrometeorologiapy.grau_dias`).
 
-### Daily growing degree days (GDD)
-Used by both `maturity_date` and `sowing_date`:
+### `growing_degree_days(Tmax, Tmin, Tb, Tu=None)` · pt: `graus_dia`
+Daily growing degree days (GDD) by the triangle method, vectorized. The same
+rule is used by `maturity_date` and `sowing_date`:
 
+- $GDD = 0$, if $T_{max} \le T_b$
 - $GDD = T_{mean} - T_b$, if $T_b < T_{min}$
 - $GDD = \dfrac{(T_{max} - T_b)^2}{2(T_{max} - T_{min})}$, if $T_b \ge T_{min}$
 
@@ -710,6 +741,12 @@ Used by both `maturity_date` and `sowing_date`:
   for the period, in °C
 - $T_b$ — crop base temperature (below which there is no development), in
   °C
+- $T_u$ (`Tu`, optional) — upper threshold temperature, in °C; when given,
+  $T_{max}$ and $T_{min}$ are limited to $T_u$ before the calculation
+
+In `growing_degree_days`, $T_{mean} = (T_{max} + T_{min})/2$. In
+`maturity_date` and `sowing_date`, $T_{mean}$ is the `Tmean` column of `df`,
+as given, and there is no $T_u$.
 
 ### `maturity_date(df, Tb, TT, sowing_day, sowing_month, interval='d', year=2023, verbose=True)` · pt: `data_maturacao_fisiologica`
 Starting from the sowing date, accumulates $GDD \times n_{period}$ period

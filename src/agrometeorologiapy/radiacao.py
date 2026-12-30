@@ -25,6 +25,7 @@ __all__ = [
     "Qg_angstrom",
     "relacao_n_N",
     "Qg_hargreaves",
+    "Qg_ceu_claro",
 ]
 
 
@@ -290,8 +291,11 @@ insolacao = _traduzir(_en.sunshine_duration, "insolacao", {}, doc="""
 Qg_angstrom = _traduzir(
     _en.solar_radiation_angstrom, "Qg_angstrom", {'insolacao': 'n', 'Qo': 'Ra'},
     doc="""
-    Equação de Angström-Prescott (variante de Glover-McCulloch): estimativa
-    da radiação solar global a partir da razão de insolação n/N.
+    Equação de Angström-Prescott (por padrão, na variante de
+    Glover-McCulloch): estimativa da radiação solar global a partir da razão
+    de insolação n/N.
+
+    Qg = (a + b n/N) Qo
 
     Parâmetros
     ----------
@@ -305,11 +309,21 @@ Qg_angstrom = _traduzir(
         Latitude do local, em graus (negativa no hemisfério sul).
     b : float, opcional
         Coeficiente empírico de regressão (padrão 0,52).
+    a : float, opcional
+        Coeficiente linear. Padrão None, que usa a = 0,29 cos(lat). Para o
+        padrão da FAO-56, use a=0.25 e b=0.50 (`lat` deixa de ter efeito).
 
     Retorna
     -------
     Qg : float
         Irradiância solar global, em MJ/m².
+
+    Exemplos
+    --------
+    FAO-56, Exemplo 18 (Bruxelas, 6 de julho), com os coeficientes da FAO-56:
+
+    >>> round(Qg_angstrom(9.25, 16.1, 41.09, 50.8, b=0.50, a=0.25), 1)
+    22.1
     """)
 
 
@@ -379,4 +393,32 @@ Qg_hargreaves = _traduzir(_en.solar_radiation_hargreaves, "Qg_hargreaves", {'Qo'
     -------
     Qg : float
         Irradiância solar global, em MJ/m².
+    """)
+
+
+Qg_ceu_claro = _traduzir(_en.clear_sky_radiation, "Qg_ceu_claro", {'Qo': 'Ra', 'A': 'z'}, doc="""
+    Radiação solar global de céu claro (Qg_cs; Rso na FAO-56, eq. 37): a que
+    chegaria à superfície num dia sem nuvens, para quando não há coeficientes
+    de Angström calibrados para o local.
+
+    Qg_cs = (0,75 + 2e-5 A) Qo
+
+    Parâmetros
+    ----------
+    Qo : float ou array_like
+        Irradiância solar no topo da atmosfera (radiação extraterrestre), em MJ/m² dia.
+    A : float ou array_like
+        Altitude do local, em m.
+
+    Retorna
+    -------
+    Qg_cs : float ou array_like
+        Radiação solar de céu claro, em MJ/m² dia (usada em `bol_saldo`).
+
+    Exemplos
+    --------
+    FAO-56, Exemplo 18 (Bruxelas, 6 de julho):
+
+    >>> round(Qg_ceu_claro(41.09, 100), 2)
+    30.9
     """)

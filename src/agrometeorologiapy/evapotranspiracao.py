@@ -85,7 +85,8 @@ camargo_maluf_mensal = _traduzir(
     df : pandas.DataFrame
         Cópia do DataFrame de entrada com as colunas adicionais 'Qo_MJ_m2dia'
         (radiação extraterrestre, MJ/m² dia), 'Qo_mm_dia' (equivalente de
-        evaporação, mm/dia) e 'ETP_mm_mes' (ETP mensal, em mm/mês).
+        evaporação, mm/dia) e 'ETP_mm_mes' (ETP mensal, em mm/mês; zero nos
+        meses com temperatura média abaixo de 0 °C).
     """)
 
 

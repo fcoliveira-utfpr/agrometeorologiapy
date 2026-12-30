@@ -234,8 +234,8 @@ n = \frac{N}{0{,}52} \cdot \left[ k \sqrt{T_{max} - T_{min}} - 0{,}29 \cos(\varp
 - $k$ — coeficiente empírico, adimensional (0,16 para regiões interioranas,
   0,19 — padrão da função — para regiões costeiras)
 
-### `Qg_angstrom(insolacao, N, Qo, lat, b=0.52)`
-Equação de Angström-Prescott (variante Glover-McCulloch):
+### `Qg_angstrom(insolacao, N, Qo, lat, b=0.52, a=None)`
+Equação de Angström-Prescott (por padrão, na variante Glover-McCulloch):
 
 ```math
 a = 0{,}29 \cos(\varphi)
@@ -251,7 +251,8 @@ Q_g = Q_o \cdot \left( a + b \cdot \frac{n}{N} \right) \quad [\text{MJ/m}^2]
 - $N$ — fotoperíodo do dia, em horas
 - $Q_o$ (`Qo`) — irradiância solar extraterrestre, em MJ/m²
 - $\varphi$ (`lat`) — latitude do local, em graus
-- $a$ — coeficiente de regressão derivado da latitude, adimensional
+- $a$ — coeficiente linear, adimensional (padrão `None`: $0{,}29 \cos\varphi$);
+  o padrão da FAO-56 é `a=0.25` com `b=0.50`
 - $b$ — coeficiente empírico de regressão, adimensional (padrão 0,52)
 
 ### `relacao_n_N(Qg, Qo, lat, b=0.52, a=None, limitar=True)`
@@ -285,6 +286,18 @@ Q_g = k \sqrt{T_{max} - T_{min}} \cdot Q_o \quad [\text{MJ/m}^2]
 - $Q_o$ (`Qo`) — irradiância solar extraterrestre, em MJ/m²
 - $k$ — coeficiente empírico, adimensional (0,16 — padrão da função — para
   regiões interioranas, 0,19 para regiões costeiras)
+
+### `Qg_ceu_claro(Qo, A)`
+Radiação solar global de céu claro (FAO-56, eq. 37), usada em `bol_saldo`:
+
+```math
+Q_{g,cs} = (0{,}75 + 2 \times 10^{-5} A) \cdot Q_o \quad [\text{MJ/m}^2]
+```
+
+**Onde:**
+- $Q_{g,cs}$ (retorno) — radiação solar de céu claro, em MJ/m²
+- $Q_o$ (`Qo`) — irradiância solar extraterrestre, em MJ/m²
+- $A$ — altitude do local, em m
 
 ---
 
@@ -342,6 +355,21 @@ e_a = e_s \cdot \frac{UR}{100}
 - $e_a$ (retorno) — pressão parcial (atual) de vapor d'água, em kPa
 - $e_s$ (`es`) — pressão de saturação de vapor, em kPa
 - $UR$ — umidade relativa do ar, em % (ex.: 65)
+
+### `ea_umidade_extremos(Tmax, Tmin, URmax, URmin)`
+A partir dos extremos diários de temperatura e umidade relativa (FAO-56,
+eq. 17):
+
+```math
+e_a = \frac{e_s(T_{min}) \dfrac{UR_{max}}{100} + e_s(T_{max}) \dfrac{UR_{min}}{100}}{2}
+```
+
+**Onde:**
+- $e_a$ (retorno) — pressão parcial (atual) de vapor d'água, em kPa
+- $e_s(T)$ — pressão de saturação de vapor em $T$ (`es_tetens`), em kPa
+- $T_{max}$, $T_{min}$ (`Tmax`, `Tmin`) — temperaturas máxima e mínima diárias, em °C
+- $UR_{max}$, $UR_{min}$ (`URmax`, `URmin`) — umidades relativas máxima e
+  mínima diárias, em %
 
 ### `deficit_saturacao(es, ea)`
 
@@ -557,7 +585,7 @@ O coeficiente F depende da temperatura média **anual** ($\bar{T}_{anual}$):
 - $F = 0{,}0110$ se $\bar{T}_{anual} \ge 24°C$
 
 ```math
-ETP = F \cdot Q_{o,mm} \cdot T \cdot \text{dias}_{\text{mês}} \quad [\text{mm/mês}]
+ETP = F \cdot Q_{o,mm} \cdot \max(T, 0) \cdot \text{dias}_{\text{mês}} \quad [\text{mm/mês}]
 ```
 
 **Onde:**
@@ -571,6 +599,7 @@ ETP = F \cdot Q_{o,mm} \cdot T \cdot \text{dias}_{\text{mês}} \quad [\text{mm/m
 - $\bar{T}_{anual}$ — temperatura média anual (média das 12 temperaturas
   mensais de entrada), em °C
 - $T$ (coluna `col_T` de `df`) — temperatura média de cada mês, em °C
+  (abaixo de 0 °C, $ETP = 0$)
 - `dias_mes` — número real de dias do mês (28–31)
 
 ### `etp_hargreaves_samani(Qo, Tmax, Tmin, Tmed)`
@@ -656,9 +685,11 @@ ETo = \frac{0{,}408 \, \Delta (R_n - G) + \gamma \cdot \frac{900}{T_{med}+273} \
 
 Módulo `agrometeorologiapy.grau_dias`.
 
-### Regra do grau-dia diário (GDi)
-Usada tanto por `data_maturacao_fisiologica` quanto por `data_semeadura`:
+### `graus_dia(Tmax, Tmin, Tb, Tu=None)`
+Graus-dia diários (GDi) pelo método do triângulo, vetorizados. A mesma regra
+é usada por `data_maturacao_fisiologica` e `data_semeadura`:
 
+- $GD_i = 0$, se $T_{max} \le T_b$
 - $GD_i = T_{med} - T_b$, se $T_b < T_{min}$
 - $GD_i = \dfrac{(T_{max} - T_b)^2}{2(T_{max} - T_{min})}$, se $T_b \ge T_{min}$
 
@@ -668,6 +699,12 @@ Usada tanto por `data_maturacao_fisiologica` quanto por `data_semeadura`:
   período, em °C
 - $T_b$ — temperatura base da cultura (abaixo da qual não há
   desenvolvimento), em °C
+- $T_u$ (`Tu`, opcional) — temperatura-base superior, em °C; quando
+  informada, $T_{max}$ e $T_{min}$ são limitadas a $T_u$ antes do cálculo
+
+Em `graus_dia`, $T_{med} = (T_{max} + T_{min})/2$. Em
+`data_maturacao_fisiologica` e `data_semeadura`, $T_{med}$ é a coluna `Tmed`
+de `df`, como recebida, e não há $T_u$.
 
 ### `data_maturacao_fisiologica(df, Tb, CT, dia_semeadura, mes_semeadura, intervalo='d', ano=2023)`
 A partir da data de semeadura, acumula $GD_i \times n_{período}$

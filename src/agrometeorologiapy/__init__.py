@@ -53,7 +53,7 @@ from .evapotranspiracao import (
     thornthwaite_mensal,
     vento_2m,
 )
-from .grau_dias import data_maturacao_fisiologica, data_semeadura
+from .grau_dias import data_maturacao_fisiologica, data_semeadura, graus_dia
 from .precipitacao import (
     categoria_seca,
     chuva_provavel,
@@ -75,6 +75,7 @@ from .produtividade import (
 )
 from .radiacao import (
     Qg_angstrom,
+    Qg_ceu_claro,
     Qg_hargreaves,
     angulo_horario,
     angulo_horario_nascer,
@@ -103,6 +104,7 @@ from .umidade import (
     constante_psicrometrica,
     deficit_saturacao,
     ea_umidade,
+    ea_umidade_extremos,
     es_tetens,
     patm_altitude,
     ponto_orvalho,
@@ -111,7 +113,7 @@ from .umidade import (
     umidade_saturacao,
 )
 
-__version__ = "1.6.0"
+__version__ = "1.7.0"
 
 __all__ = [
     "sind", "cosd", "tand", "acosd",
@@ -119,16 +121,16 @@ __all__ = [
     "azimute_solar", "comprimento_sombra", "fotoperiodo",
     "angulo_horario_nascer", "fator_correcao_distancia",
     "irradiancia_extraterrestre", "insolacao", "Qg_angstrom", "relacao_n_N",
-    "Qg_hargreaves",
+    "Qg_hargreaves", "Qg_ceu_claro",
     "temp_media_extremos", "temp_media_estacao_automatica",
-    "es_tetens", "ea_umidade", "deficit_saturacao", "patm_altitude",
+    "es_tetens", "ea_umidade", "ea_umidade_extremos", "deficit_saturacao", "patm_altitude",
     "umidade_absoluta", "umidade_saturacao", "umidade_relativa",
     "ponto_orvalho", "constante_psicrometrica",
     "saldo_radiacao", "boc_saldo", "bol_saldo",
     "thornthwaite_mensal", "camargo_maluf_mensal", "etp_hargreaves_samani",
     "declive_pressao_vapor", "etp_priestley_taylor", "vento_2m",
     "eto_penman_monteith_fao56",
-    "data_maturacao_fisiologica", "data_semeadura",
+    "graus_dia", "data_maturacao_fisiologica", "data_semeadura",
     "balanco_hidrico_climatologico", "balanco_hidrico_climatologico_grade",
     "balanco_hidrico_cultura", "balanco_hidrico_sequencial_grade",
     "classificacao_koppen", "classificacao_koppen_grade",

@@ -83,3 +83,18 @@ def test_maturacao_decendial():
     # 100 + 100 + 50 -> 5º dia do 3º decêndio
     assert resultado['data'].tolist()[-1] == datetime.date(2023, 3, 25)
     assert resultado['GDA_ciclo'].tolist()[-1] == pytest.approx(250.0)
+
+
+def test_dia_com_tmax_abaixo_da_base_nao_soma():
+    # Tmax 5, Tmin 0 e Tb 10: a fórmula do triângulo daria 2,5 °C·dia
+    datas = pd.date_range('2023-01-01', '2023-12-31')
+    frio = datas.month <= 2
+    df = pd.DataFrame({'dia': datas.day, 'mes': datas.month,
+                       'Tmed': [2.5 if f else 20.0 for f in frio],
+                       'Tmax': [5.0 if f else 25.0 for f in frio],
+                       'Tmin': [0.0 if f else 15.0 for f in frio]})
+    r = amp.data_maturacao_fisiologica(df, Tb=10, CT=100, dia_semeadura=20, mes_semeadura=2)
+    assert r['GDi'].iloc[:9].eq(0).all()                # 20 a 28 de fevereiro
+    assert r['data'].iloc[-1] == datetime.date(2023, 3, 10)
+    s = amp.data_semeadura(df, Tb=10, CT=100, dia_maturacao=5, mes_maturacao=3)
+    assert s['GDA_ciclo'].iloc[5:60].eq(50.0).all()     # janeiro e fevereiro não somam
