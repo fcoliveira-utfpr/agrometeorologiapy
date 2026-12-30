@@ -12,6 +12,7 @@ The same functions are available with Portuguese names at the top level of
 
 from .._trig import acosd, cosd, sind, tand
 from .radiation import (
+    clear_sky_radiation,
     day_of_year,
     daylight_hours,
     extraterrestrial_radiation,
@@ -34,6 +35,7 @@ from .temperature import (
 from .humidity import (
     absolute_humidity,
     actual_vapour_pressure,
+    actual_vapour_pressure_rh,
     atmospheric_pressure,
     dewpoint_temperature,
     psychrometric_constant,
@@ -57,6 +59,7 @@ from .evapotranspiration import (
     wind_speed_2m,
 )
 from .degree_days import (
+    growing_degree_days,
     maturity_date,
     sowing_date,
 )
@@ -135,12 +138,14 @@ __all__ = [
     "solar_radiation_angstrom",
     "relative_sunshine_duration",
     "solar_radiation_hargreaves",
+    "clear_sky_radiation",
     # temperature
     "mean_temperature",
     "mean_temperature_observations",
     # humidity
     "saturation_vapour_pressure",
     "actual_vapour_pressure",
+    "actual_vapour_pressure_rh",
     "vapour_pressure_deficit",
     "atmospheric_pressure",
     "absolute_humidity",
@@ -161,6 +166,7 @@ __all__ = [
     "wind_speed_2m",
     "eto_penman_monteith",
     # degree_days
+    "growing_degree_days",
     "maturity_date",
     "sowing_date",
     # water_balance

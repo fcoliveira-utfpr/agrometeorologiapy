@@ -1,6 +1,35 @@
 # Changelog
 
-## [Não lançado]
+## [1.7.0] - 2026-12-29
+
+### Adicionado
+- **`graus_dia`** (`growing_degree_days`): graus-dia diários vetorizados
+  pelo método do triângulo, para escalares, arrays e Series. Com a
+  temperatura-base superior `Tu`, Tmax e Tmin são limitadas a Tu antes do
+  cálculo. `data_maturacao_fisiologica` e `data_semeadura` usam a mesma
+  regra, mas com a coluna Tmed recebida em vez de (Tmax + Tmin)/2.
+- **`Qg_ceu_claro`** (`clear_sky_radiation`): radiação solar de céu claro,
+  FAO-56 eq. 37, Rso = (0,75 + 2·10⁻⁵·z)·Ra.
+- **`ea_umidade_extremos`** (`actual_vapour_pressure_rh`): pressão atual de
+  vapor pelos extremos diários de temperatura e umidade relativa, FAO-56
+  eq. 17.
+- **`Qg_angstrom`** (`solar_radiation_angstrom`): parâmetro opcional `a`.
+  Com `None` (padrão), continua a = 0,29·cos(lat); com `a=0.25, b=0.50`,
+  usa o padrão da FAO-56.
+
+### Corrigido
+- **`data_maturacao_fisiologica` e `data_semeadura` (`maturity_date`,
+  `sowing_date`): dias com Tmax <= Tb.** A fórmula do triângulo era aplicada
+  mesmo com a máxima abaixo da temperatura-base e somava graus-dia em dias
+  frios (Tmax 5, Tmin 0, Tb 10 → 2,5 °C·dia; agora 0). Só muda o resultado
+  de ciclos que atravessam períodos frios.
+- **`ponto_orvalho`** (`dewpoint_temperature`): falhava com arrays e Series;
+  agora aceita escalar, array e Series e devolve o mesmo tipo da entrada.
+- **`camargo_maluf_mensal`** (`pet_camargo`): a ETP saía negativa em meses
+  com temperatura média abaixo de 0 °C; agora é zero.
+- **`thornthwaite_mensal`** (`pet_thornthwaite`): não emite mais
+  `RuntimeWarning` em meses com temperatura média abaixo de 0 °C. Os
+  resultados não mudam.
 
 ## [1.6.0] - 2026-12-10
 

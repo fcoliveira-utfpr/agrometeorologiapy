@@ -13,6 +13,7 @@ _traduzir = tradutor(__name__)
 __all__ = [
     "es_tetens",
     "ea_umidade",
+    "ea_umidade_extremos",
     "deficit_saturacao",
     "patm_altitude",
     "umidade_absoluta",
@@ -60,6 +61,37 @@ ea_umidade = _traduzir(_en.actual_vapour_pressure, "ea_umidade", {'UR': 'RH'}, d
     -------
     ea : float
         Pressão parcial (atual) de vapor d'água, em kPa.
+    """)
+
+
+ea_umidade_extremos = _traduzir(
+    _en.actual_vapour_pressure_rh, "ea_umidade_extremos", {'URmax': 'RHmax', 'URmin': 'RHmin'},
+    doc="""
+    Pressão parcial (atual) de vapor d'água (ea) a partir dos extremos
+    diários de temperatura e de umidade relativa (FAO-56, eq. 17).
+
+    ea = [es(Tmin) URmax/100 + es(Tmax) URmin/100] / 2
+
+    Parâmetros
+    ----------
+    Tmax, Tmin : float ou array_like
+        Temperaturas máxima e mínima diárias do ar, em °C.
+    URmax, URmin : float ou array_like
+        Umidades relativas máxima e mínima diárias, em % (ex. 84). A URmax
+        é associada à Tmin (início da manhã) e a URmin à Tmax (início da
+        tarde).
+
+    Retorna
+    -------
+    ea : float ou array_like
+        Pressão parcial (atual) de vapor d'água, em kPa.
+
+    Exemplos
+    --------
+    FAO-56, Exemplo 18 (Bruxelas, 6 de julho):
+
+    >>> round(ea_umidade_extremos(21.5, 12.3, 84, 63), 3)
+    1.409
     """)
 
 
@@ -176,13 +208,20 @@ ponto_orvalho = _traduzir(_en.dewpoint_temperature, "ponto_orvalho", {}, doc="""
 
     Parâmetros
     ----------
-    ea : float
-        Pressão parcial (atual) de vapor d'água, em kPa.
+    ea : float ou array_like
+        Pressão parcial (atual) de vapor d'água, em kPa (> 0). Escalar,
+        array do numpy ou Series do pandas.
 
     Retorna
     -------
-    To : float
-        Temperatura do ponto de orvalho, em °C.
+    To : float ou array_like
+        Temperatura do ponto de orvalho, em °C, do mesmo tipo de `ea` (a
+        Series mantém o índice).
+
+    Exemplos
+    --------
+    >>> round(ponto_orvalho(1.409), 2)
+    12.07
     """)
 
 

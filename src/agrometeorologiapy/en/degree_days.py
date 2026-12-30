@@ -6,7 +6,7 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
-__all__ = ["maturity_date", "sowing_date"]
+__all__ = ["growing_degree_days", "maturity_date", "sowing_date"]
 
 _MONTHS = {
     1: 'January', 2: 'February', 3: 'March', 4: 'April', 5: 'May', 6: 'June',
@@ -20,6 +20,76 @@ def _record(month, day_date, Tmean, GDD, GDD_period, GDD_cycle):
             'GDD_period': round(GDD_period, 2), 'GDD_cycle': round(GDD_cycle, 2)}
 
 
+def _daily_gdd(Tmean, Tmax, Tmin, Tb):
+    """GDD of one period (scalars): the rule of `growing_degree_days` with a given Tmean."""
+    if Tmax <= Tb:
+        return 0.0
+    if Tb < Tmin:
+        return Tmean - Tb
+    return (Tmax - Tb) ** 2 / (2 * (Tmax - Tmin))
+
+
+def growing_degree_days(Tmax, Tmin, Tb, Tu=None):
+    """
+    Daily growing degree days (GDD) by the triangle method, vectorized.
+
+    - if Tmax <= Tb: GDD = 0
+    - if Tb < Tmin:  GDD = (Tmax + Tmin)/2 - Tb
+    - if Tb >= Tmin: GDD = (Tmax - Tb)^2 / [2 (Tmax - Tmin)]
+
+    With an upper threshold (Tu), Tmax and Tmin are first limited to Tu.
+
+    `maturity_date` and `sowing_date` use the same rule, but with the Tmean
+    column they receive in place of (Tmax + Tmin)/2, and without Tu.
+
+    Parameters
+    ----------
+    Tmax, Tmin : float or array_like
+        Daily maximum and minimum air temperature, in °C.
+    Tb : float or array_like
+        Base temperature of the crop, in °C.
+    Tu : float or array_like, optional
+        Upper threshold temperature, in °C, above which development no
+        longer speeds up. Must be above `Tb`. Default None (no limit).
+
+    Returns
+    -------
+    GDD : float or array_like
+        Daily growing degree days, in °C·day (a Series keeps its index).
+        Missing temperatures (NaN) give NaN.
+
+    Examples
+    --------
+    >>> growing_degree_days(30, 20, 10)
+    15.0
+    >>> growing_degree_days(5, 0, 10)
+    0.0
+    >>> growing_degree_days([30, 20, 38], [20, 5, 26], Tb=10, Tu=32).round(2).tolist()
+    [15.0, 3.33, 19.0]
+    """
+    if Tu is not None and np.any(np.asarray(Tu) <= np.asarray(Tb)):
+        raise ValueError("Tu must be above Tb")
+    series = next((x for x in (Tmax, Tmin, Tb, Tu) if isinstance(x, pd.Series)), None)
+    if series is not None:
+        # Any other Series is matched to the first one by index, not by position.
+        Tmax, Tmin, Tb, Tu = (
+            x.reindex(series.index) if isinstance(x, pd.Series) and not x.index.equals(series.index) else x
+            for x in (Tmax, Tmin, Tb, Tu))
+    Tmax, Tmin, Tb = (np.asarray(x, dtype=float) for x in (Tmax, Tmin, Tb))
+    if Tu is not None:
+        Tu = np.asarray(Tu, dtype=float)
+        Tmax, Tmin = np.minimum(Tmax, Tu), np.minimum(Tmin, Tu)
+
+    triangle = (Tmin <= Tb) & (Tb < Tmax)
+    amplitude = np.where(triangle, Tmax - Tmin, 1.0)  # avoids 0/0 when Tmax = Tmin
+    GDD = np.where(triangle, (Tmax - Tb) ** 2 / (2 * amplitude), (Tmax + Tmin) / 2 - Tb)
+    GDD = np.where((Tmax <= Tb) & ~np.isnan(Tmin), 0.0, GDD)
+
+    if series is not None:
+        return pd.Series(GDD, index=series.index)
+    return float(GDD) if GDD.ndim == 0 else GDD
+
+
 def maturity_date(df, Tb, TT, sowing_day, sowing_month, interval='d', year=2023, verbose=True):
     """
     Physiological maturity date of a crop from its sowing date, by
@@ -28,8 +98,12 @@ def maturity_date(df, Tb, TT, sowing_day, sowing_month, interval='d', year=2023,
 
     Daily growing degree days (GDD):
 
+    - if Tmax <= Tb: GDD = 0
     - if Tb < Tmin:  GDD = Tmean - Tb
     - if Tb >= Tmin: GDD = (Tmax - Tb)^2 / [2 (Tmax - Tmin)]
+
+    This is the rule of `growing_degree_days`, except that Tmean is the
+    'Tmean' column of `df`, as given, and not (Tmax + Tmin)/2.
 
     Parameters
     ----------
@@ -89,10 +163,7 @@ def maturity_date(df, Tb, TT, sowing_day, sowing_month, interval='d', year=2023,
             row_year += 1
         previous_month = row_month
 
-        if Tb < Tmin:
-            GDD = Tmean - Tb
-        else:
-            GDD = (Tmax - Tb) ** 2 / (2 * (Tmax - Tmin))
+        GDD = _daily_gdd(Tmean, Tmax, Tmin, Tb)
 
         if interval == 'd':
             n_period = 1
@@ -155,8 +226,12 @@ def sowing_date(df, Tb, TT, maturity_day, maturity_month, interval='d', year=202
 
     Daily growing degree days (GDD):
 
+    - if Tmax <= Tb: GDD = 0
     - if Tb < Tmin:  GDD = Tmean - Tb
     - if Tb >= Tmin: GDD = (Tmax - Tb)^2 / [2 (Tmax - Tmin)]
+
+    This is the rule of `growing_degree_days`, except that Tmean is the
+    'Tmean' column of `df`, as given, and not (Tmax + Tmin)/2.
 
     Parameters
     ----------
@@ -214,10 +289,7 @@ def sowing_date(df, Tb, TT, maturity_day, maturity_month, interval='d', year=202
             row_year -= 1
         previous_month = row_month
 
-        if Tb < Tmin:
-            GDD = Tmean - Tb
-        else:
-            GDD = (Tmax - Tb) ** 2 / (2 * (Tmax - Tmin))
+        GDD = _daily_gdd(Tmean, Tmax, Tmin, Tb)
 
         if interval == 'd':
             n_period = 1

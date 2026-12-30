@@ -5,9 +5,12 @@ Terminology and symbols follow FAO-56 (Allen et al., 1998, ch. 3).
 
 import math
 
+import numpy as np
+
 __all__ = [
     "saturation_vapour_pressure",
     "actual_vapour_pressure",
+    "actual_vapour_pressure_rh",
     "vapour_pressure_deficit",
     "atmospheric_pressure",
     "absolute_humidity",
@@ -54,6 +57,38 @@ def actual_vapour_pressure(es, RH):
         Actual vapour pressure, in kPa.
     """
     return es * (RH / 100)
+
+
+def actual_vapour_pressure_rh(Tmax, Tmin, RHmax, RHmin):
+    """
+    Actual vapour pressure (ea) from the daily extremes of temperature and
+    relative humidity (FAO-56 eq. 17).
+
+    ea = [e°(Tmin) RHmax/100 + e°(Tmax) RHmin/100] / 2
+
+    Parameters
+    ----------
+    Tmax, Tmin : float or array_like
+        Daily maximum and minimum air temperature, in °C.
+    RHmax, RHmin : float or array_like
+        Daily maximum and minimum relative humidity, in % (e.g. 84). RHmax
+        is paired with Tmin (early morning) and RHmin with Tmax (early
+        afternoon).
+
+    Returns
+    -------
+    ea : float or array_like
+        Actual vapour pressure, in kPa.
+
+    Examples
+    --------
+    FAO-56, Example 18 (Brussels, 6 July):
+
+    >>> round(actual_vapour_pressure_rh(21.5, 12.3, 84, 63), 3)
+    1.409
+    """
+    return (saturation_vapour_pressure(Tmin) * (RHmax / 100)
+            + saturation_vapour_pressure(Tmax) * (RHmin / 100)) / 2
 
 
 def vapour_pressure_deficit(es, ea):
@@ -163,15 +198,25 @@ def dewpoint_temperature(ea):
 
     Parameters
     ----------
-    ea : float
-        Actual vapour pressure, in kPa.
+    ea : float or array_like
+        Actual vapour pressure, in kPa (> 0). Scalar, numpy array or pandas
+        Series.
 
     Returns
     -------
-    Tdew : float
-        Dewpoint temperature, in °C.
+    Tdew : float or array_like
+        Dewpoint temperature, in °C, of the same type as `ea` (a Series
+        keeps its index).
+
+    Examples
+    --------
+    >>> round(dewpoint_temperature(1.409), 2)
+    12.07
+    >>> dewpoint_temperature(np.array([0.6108, 1.409])).round(2).tolist()
+    [0.0, 12.07]
     """
-    x = math.log10(ea / 0.6108)
+    ratio = ea / 0.6108
+    x = math.log10(ratio) if np.ndim(ratio) == 0 else np.log10(ratio)
     return (237.3 * x) / (7.5 - x)
 
 
