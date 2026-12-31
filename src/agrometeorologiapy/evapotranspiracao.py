@@ -21,6 +21,7 @@ __all__ = [
     "etp_priestley_taylor",
     "vento_2m",
     "eto_penman_monteith_fao56",
+    "eto_diaria",
 ]
 
 
@@ -222,5 +223,35 @@ eto_penman_monteith_fao56 = _traduzir(
     Retorna
     -------
     ETo : float
+        Evapotranspiração de referência, em mm/dia.
+    """)
+
+
+eto_diaria = _traduzir(
+    _en.daily_eto, "eto_diaria", {'A': 'z'},
+    colunas_entrada={'To': 'Tdew', 'UR': 'RH', 'Qg': 'Rs'},
+    doc="""
+    Evapotranspiração de referência diária (Penman-Monteith FAO-56) a partir
+    de uma tabela de clima, com todos os passos intermediários da FAO-56.
+
+    Reúne as funções de pressão de vapor, radiação extraterrestre e de céu
+    claro, saldo de radiação (albedo 0,23) e `eto_penman_monteith_fao56`,
+    com G = 0.
+
+    Parâmetros
+    ----------
+    df : pandas.DataFrame
+        Clima diário com DatetimeIndex e as colunas Tmax, Tmin (°C), u2
+        (m/s), Qg (MJ/m² dia) e To (temperatura do ponto de orvalho, °C).
+        Sem To, a pressão atual de vapor vem da umidade relativa média UR
+        (%), FAO-56 eq. 19.
+    lat : float
+        Latitude, em graus decimais (sul negativo).
+    A : float
+        Altitude, em m.
+
+    Retorna
+    -------
+    ETo : pandas.Series
         Evapotranspiração de referência, em mm/dia.
     """)

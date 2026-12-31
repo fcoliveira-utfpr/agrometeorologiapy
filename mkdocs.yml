@@ -77,6 +77,8 @@ nav:
           - Precipitation and drought: api/en/precipitation.md
           - Agroclimatic risks: api/en/climate_risk.md
           - Model evaluation: api/en/model_evaluation.md
+          - Crop season: api/en/crop_season.md
+          - Weather data: api/en/weather_data.md
       - API em português (agrometeorologiapy):
           - Radiação solar: api/pt/radiacao.md
           - Temperatura: api/pt/temperatura.md
@@ -90,6 +92,8 @@ nav:
           - Precipitação e seca: api/pt/precipitacao.md
           - Riscos agroclimáticos: api/pt/riscos.md
           - Avaliação de modelos: api/pt/avaliacao_modelos.md
+          - Safra: api/pt/safra.md
+          - Dados climáticos: api/pt/dados_clima.md
   - Formulas ↗: https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.en.md
   - Fórmulas ↗: https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.md
   - Changelog ↗: https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/CHANGELOG.md

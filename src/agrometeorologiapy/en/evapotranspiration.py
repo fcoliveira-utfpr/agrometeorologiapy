@@ -8,7 +8,15 @@ Penman-Monteith (Allen et al., 1998).
 import numpy as np
 
 from .._trig import acosd, cosd, sind
-from .humidity import saturation_vapour_pressure
+from .energy import net_longwave_radiation, net_radiation, net_shortwave_radiation
+from .humidity import atmospheric_pressure, psychrometric_constant, saturation_vapour_pressure
+from .radiation import (
+    clear_sky_radiation,
+    extraterrestrial_radiation,
+    inverse_relative_distance,
+    solar_declination,
+    sunset_hour_angle,
+)
 
 __all__ = [
     "pet_thornthwaite",
@@ -18,6 +26,7 @@ __all__ = [
     "pet_priestley_taylor",
     "wind_speed_2m",
     "eto_penman_monteith",
+    "daily_eto",
 ]
 
 _DAYS_IN_MONTH = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
@@ -266,3 +275,56 @@ def eto_penman_monteith(Rn, G, Tmean, u2, es, ea, Delta, gamma):
     numerator = 0.408 * Delta * (Rn - G) + gamma * (900 / (Tmean + 273)) * u2 * (es - ea)
     denominator = Delta + gamma * (1 + 0.34 * u2)
     return numerator / denominator
+
+
+def daily_eto(df, lat, z):
+    """
+    Daily reference evapotranspiration (FAO Penman-Monteith) from a weather
+    table, with all the intermediate steps of FAO-56.
+
+    Joins the functions for vapour pressure, extraterrestrial and clear-sky
+    radiation, net radiation (albedo 0.23) and `eto_penman_monteith`, with
+    G = 0.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Daily weather with a DatetimeIndex and the columns Tmax, Tmin (°C),
+        u2 (m/s), Rs (MJ m-2 day-1) and Tdew (°C). Without Tdew, the actual
+        vapour pressure comes from the mean relative humidity RH (%),
+        FAO-56 eq. 19.
+    lat : float
+        Latitude, in decimal degrees (south negative).
+    z : float
+        Elevation above sea level, in m.
+
+    Returns
+    -------
+    ETo : pandas.Series
+        Reference evapotranspiration, in mm/day.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> df = pd.DataFrame({"Tmax": [21.5], "Tmin": [12.3], "Tdew": [12.07], "u2": [2.078],
+    ...                    "Rs": [22.07]}, index=pd.to_datetime(["2023-07-06"]))
+    >>> round(float(daily_eto(df, lat=50.8, z=100).iloc[0]), 1)
+    3.9
+    """
+    missing = [c for c in ("Tmax", "Tmin", "u2", "Rs") if c not in df]
+    if "Tdew" not in df and "RH" not in df:
+        missing.append("Tdew (or RH)")
+    if missing:
+        raise ValueError(f"missing columns: {', '.join(missing)}")
+    Tmean = (df["Tmax"] + df["Tmin"]) / 2
+    es = (saturation_vapour_pressure(df["Tmax"]) + saturation_vapour_pressure(df["Tmin"])) / 2
+    ea = saturation_vapour_pressure(df["Tdew"]) if "Tdew" in df else es * df["RH"] / 100
+    doy = df.index.day_of_year
+    dec = solar_declination(doy)
+    Ra = extraterrestrial_radiation(lat, dec, sunset_hour_angle(lat, dec), inverse_relative_distance(doy))
+    Rn = net_radiation(net_shortwave_radiation(df["Rs"], albedo=0.23),
+                       net_longwave_radiation(df["Tmax"], df["Tmin"], ea, df["Rs"],
+                                              clear_sky_radiation(Ra, z)))
+    gamma = psychrometric_constant(atmospheric_pressure(z))
+    ETo = eto_penman_monteith(Rn, 0, Tmean, df["u2"], es, ea, slope_vapour_pressure_curve(Tmean), gamma)
+    return ETo.rename("ETo")

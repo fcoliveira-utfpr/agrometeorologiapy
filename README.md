@@ -1,6 +1,6 @@
 # agrometeorologiapy
 
-[![PyPI](https://img.shields.io/pypi/v/agrometeorologiapy.svg)](https://pypi.org/project/agrometeorologiapy/1.7.0/)
+[![PyPI](https://img.shields.io/pypi/v/agrometeorologiapy.svg)](https://pypi.org/project/agrometeorologiapy/1.8.0/)
 [![CI](https://github.com/fcoliveira-utfpr/agrometeorologiapy/actions/workflows/ci.yml/badge.svg)](https://github.com/fcoliveira-utfpr/agrometeorologiapy/actions/workflows/ci.yml)
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/LICENSE)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fcoliveira-utfpr/agrometeorologiapy/blob/main/examples/tutorial_colab_en.ipynb)
@@ -157,14 +157,16 @@ Full name mapping: [`docs/API_PT_EN.md`](https://github.com/fcoliveira-utfpr/agr
 | `en.temperature` · `temperatura` | Mean daily temperature (from extremes and from station observations) |
 | `en.humidity` · `umidade` | Saturation and actual vapour pressure (from mean RH or from daily extremes), vapour pressure deficit, atmospheric pressure, absolute, saturation and relative humidity, dewpoint temperature, psychrometric constant |
 | `en.energy` · `energia` | Net shortwave, net longwave and net radiation |
-| `en.evapotranspiration` · `evapotranspiracao` | PET by Thornthwaite, Camargo-Maluf, Hargreaves-Samani and Priestley-Taylor; ETo by FAO Penman-Monteith; wind speed at 2 m |
+| `en.evapotranspiration` · `evapotranspiracao` | PET by Thornthwaite, Camargo-Maluf, Hargreaves-Samani and Priestley-Taylor; ETo by FAO Penman-Monteith, step by step or directly from a daily weather table; wind speed at 2 m |
 | `en.degree_days` · `grau_dias` | Daily growing degree days (triangle method, with optional upper threshold); physiological maturity date / sowing date by accumulated growing degree days |
 | `en.water_balance` · `balanco_hidrico` | Climatic, sequential (historical series) and crop water balance (Thornthwaite & Mather), with the WRSI |
 | `en.climate_classification` · `classificacao_climatica` | Köppen-Geiger, Thornthwaite, Camargo and Holdridge, for one location or on a grid (rasters) |
 | `en.crop_yield` · `produtividade` | FAO Agro-Ecological Zone model (Doorenbos & Kassam): temperature corrections for C3/C4 crops, gross potential productivity, LAI and respiration corrections, potential yield (daily, dekadal or monthly) and attainable yield (by phase or in a single step) with climatic efficiency |
 | `en.precipitation` · `precipitacao` | Mixed gamma distribution of rainfall, dependable precipitation, empirical exceedance probability, dry spells, SPI and SPEI with drought classes |
-| `en.climate_risk` · `riscos` | Frost probability and return period, temperature-humidity index (THI) with heat stress classes, heat stress days and degree days, leaf wetness duration |
+| `en.climate_risk` · `riscos` | Frost probability and return period, temperature-humidity index (THI) with heat stress classes, heat stress days and degree days, leaf wetness duration, days favourable to leaf infection |
 | `en.model_evaluation` · `avaliacao_modelos` | MBE, MAE, RMSE, Pearson's r, Willmott's d, confidence index c (Camargo & Sentelhas), NSE, KGE (2009 and 2012) |
+| `en.crop_season` · `safra` | Daily crop season from sowing to maturity (FAO-56): stages from thermal time, Kc, root growth, root-zone depletion and irrigation; many years; soil water at sowing; WRSI and relative yield (FAO-33); potential and water-limited yield of the season |
+| `en.weather_data` · `dados_clima` | Daily and hourly weather of any point of the globe from NASA POWER, with a local copy; quantile mapping of a grid series to a station |
 
 - [API reference](https://fcoliveira-utfpr.github.io/agrometeorologiapy/) — every function, parameter and unit of both APIs, generated from the docstrings.
 - [`docs/FORMULAS.en.md`](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.en.md) ([Português](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.md)) — mathematical documentation of every function: the original formula, variables and units.
@@ -183,7 +185,7 @@ metadata are in
   author  = {de Oliveira, Fabricio C.},
   title   = {agrometeorologiapy: agrometeorology formulas in Python},
   year    = {2026},
-  version = {1.7.0},
+  version = {1.8.0},
   doi     = {10.5281/zenodo.25064449},
   url     = {https://github.com/fcoliveira-utfpr/agrometeorologiapy}
 }

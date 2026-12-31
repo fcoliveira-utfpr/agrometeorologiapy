@@ -1,6 +1,6 @@
 # agrometeorologiapy
 
-[![PyPI](https://img.shields.io/pypi/v/agrometeorologiapy.svg)](https://pypi.org/project/agrometeorologiapy/1.7.0/)
+[![PyPI](https://img.shields.io/pypi/v/agrometeorologiapy.svg)](https://pypi.org/project/agrometeorologiapy/1.8.0/)
 [![CI](https://github.com/fcoliveira-utfpr/agrometeorologiapy/actions/workflows/ci.yml/badge.svg)](https://github.com/fcoliveira-utfpr/agrometeorologiapy/actions/workflows/ci.yml)
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/LICENSE)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fcoliveira-utfpr/agrometeorologiapy/blob/main/examples/tutorial_colab.ipynb)
@@ -134,14 +134,16 @@ Correspondência completa dos nomes: [`docs/API_PT_EN.md`](https://github.com/fc
 | `temperatura` · `en.temperature` | Temperatura média diária (extremos e estação automática) |
 | `umidade` · `en.humidity` | Pressão de saturação/parcial de vapor (pela UR média ou pelos extremos diários), déficit de saturação, pressão atmosférica, umidade absoluta/relativa/de saturação, ponto de orvalho, constante psicrométrica |
 | `energia` · `en.energy` | Saldo de radiação, balanço de ondas curtas e longas |
-| `evapotranspiracao` · `en.evapotranspiration` | ETP por Thornthwaite, Camargo-Maluf, Hargreaves-Samani, Priestley-Taylor; ETo por Penman-Monteith FAO-56; conversão do vento para 2 m |
+| `evapotranspiracao` · `en.evapotranspiration` | ETP por Thornthwaite, Camargo-Maluf, Hargreaves-Samani, Priestley-Taylor; ETo por Penman-Monteith FAO-56, passo a passo ou direto de uma tabela de clima diário; conversão do vento para 2 m |
 | `grau_dias` · `en.degree_days` | Graus-dia diários (método do triângulo, com temperatura-base superior opcional); data de maturação fisiológica / data de semeadura por acúmulo de graus-dia |
 | `balanco_hidrico` · `en.water_balance` | Balanço hídrico climatológico, sequencial (séries históricas) e de cultura (Thornthwaite & Mather) |
 | `classificacao_climatica` · `en.climate_classification` | Köppen-Geiger, Thornthwaite, Camargo e Holdridge, para um local ou em grade (rasters) |
 | `produtividade` · `en.crop_yield` | Zona Agroecológica da FAO (Doorenbos & Kassam): correções de temperatura cTn e cTc (C3/C4), PPBp, CIAF, CR, produtividade potencial (PPf, em escala diária, decendial ou mensal) e atingível (PA, por fase ou em etapa única) com eficiência climática |
 | `precipitacao` · `en.precipitation` | Distribuição gama mista da chuva, chuva provável, probabilidade empírica de excedência, veranicos, SPI e SPEI com classes de seca |
-| `riscos` · `en.climate_risk` | Probabilidade de geada e período de retorno, índice de temperatura e umidade (ITU) com classes de estresse térmico, dias e graus-dia de estresse por calor, duração do molhamento foliar |
+| `riscos` · `en.climate_risk` | Probabilidade de geada e período de retorno, índice de temperatura e umidade (ITU) com classes de estresse térmico, dias e graus-dia de estresse por calor, duração do molhamento foliar, dias favoráveis à infecção das folhas |
 | `avaliacao_modelos` · `en.model_evaluation` | MBE, MAE, RMSE, r de Pearson, d de Willmott, índice de confiança c (Camargo & Sentelhas), NSE, KGE (2009 e 2012) |
+| `safra` · `en.crop_season` | Safra diária da semeadura à maturação (FAO-56): fases pelo tempo térmico, Kc, crescimento das raízes, depleção na zona radicular e irrigação; vários anos; água no solo na semeadura; ISNA e produtividade relativa (FAO-33); produtividade potencial e limitada pela água da safra |
+| `dados_clima` · `en.weather_data` | Clima diário e horário de qualquer ponto do globo, do NASA POWER, com cópia local; mapeamento de quantis de uma série de grade para uma estação |
 
 - [Referência da API](https://fcoliveira-utfpr.github.io/agrometeorologiapy/) — cada função, parâmetro e unidade das duas APIs, gerada a partir das docstrings.
 - [`docs/FORMULAS.md`](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.md) ([English](https://github.com/fcoliveira-utfpr/agrometeorologiapy/blob/main/docs/FORMULAS.en.md)) — documentação matemática de cada função: a fórmula original, variáveis e unidades.
@@ -160,7 +162,7 @@ citação estão no
   author  = {de Oliveira, Fabricio C.},
   title   = {agrometeorologiapy: agrometeorology formulas in Python},
   year    = {2026},
-  version = {1.7.0},
+  version = {1.8.0},
   url     = {https://github.com/fcoliveira-utfpr/agrometeorologiapy}
 }
 ```

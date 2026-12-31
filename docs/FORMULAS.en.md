@@ -40,6 +40,8 @@ FAO-56) for the evapotranspiration methods.
 - [11. Precipitation and Drought](#11-precipitation-and-drought)
 - [12. Agroclimatic Risks](#12-agroclimatic-risks)
 - [13. Model Evaluation](#13-model-evaluation)
+- [14. Crop Season](#14-crop-season)
+- [15. Weather Data](#15-weather-data)
 
 ---
 
@@ -718,6 +720,12 @@ ET_o = \frac{0{.}408 \, \Delta (R_n - G) + \gamma \cdot \frac{900}{T_{mean}+273}
 - $\Delta$ (`Delta`) — slope of the saturation vapour pressure curve, in
   kPa/°C
 - $\gamma$ (`gamma`) — psychrometric constant, in kPa/°C
+
+### `daily_eto(df, lat, z)` · pt: `eto_diaria`
+The equation above, for a daily weather table (Tmax, Tmin, Tdew, u2, Rs), with
+$T_{mean} = (T_{max} + T_{min})/2$, $e_s$ as the mean of $e_s(T_{max})$ and
+$e_s(T_{min})$, $e_a = e_s(T_{dew})$, albedo 0.23, clear-sky radiation from the
+elevation (eq. 37) and $G = 0$. Without Tdew, $e_a = e_s \, RH/100$ (eq. 19).
 
 ---
 
@@ -1577,6 +1585,11 @@ LWD = \Delta t \sum_i [RH_i \ge RH_{threshold}]
 
 **Where:** $\Delta t$ — `interval` between observations, in hours.
 
+### `infection_days(T, RH, threshold=90.0, min_hours=6, T_range=(15, 28), start_hour=12)` · pt: `dias_infeccao`
+A day is favourable to infection if LWD $\ge$ `min_hours` and the mean
+temperature of the wet hours is in `T_range`. The day starts at `start_hour` of
+the day before.
+
 **References:** NRC (1971) *A guide to environmental research on animals* ·
 LCI (1970) *Patterns of transit losses*, Livestock Conservation Institute ·
 Sentelhas, P. C. et al. (2008) *Agric. For. Meteorol.* 148:392–400
@@ -1634,3 +1647,79 @@ P. C. (1997) *Rev. Bras. Agrometeorol.* 5:89–97 · Gupta, H. V. et al. (2009)
 *J. Hydrol.* 377:80–91 · Kling, H.; Fuchs, M.; Paulin, M. (2012) *J. Hydrol.*
 424–425:264–277 · Knoben, W. J. M.; Freer, J. E.; Woods, R. A. (2019)
 *Hydrol. Earth Syst. Sci.* 23:4323–4331
+
+---
+
+## 14. Crop Season
+
+### `simulate_season(df, eto, sowing, TT=1500, Tb=10, ...)` · `simulate_seasons(df, eto, sowing, years, ...)` · pt: `simular_safra`, `simular_safras`
+Daily root-zone depletion balance from sowing to maturity (FAO-56, chap. 8).
+Maturity is the day on which the degree-days (`growing_degree_days`) reach
+`TT`; the stages end at the fractions `stage_ends` of `TT`. $K_c$ is constant
+in the initial and mid stages and linear in between; the roots deepen linearly
+in thermal time until the start of the mid-season.
+
+```math
+TAW = AWC_m \, Z_r, \qquad RAW = p \, TAW, \qquad p = p_{tab} + 0{.}04 \, (5 - ET_c)
+```
+
+```math
+K_s = \begin{cases} 1 & D_r \le RAW \\ \dfrac{TAW - D_r}{TAW - RAW} & D_r > RAW \end{cases}, \qquad ET_a = K_s \, K_c \, ET_o
+```
+
+```math
+D_{r,i} = D_{r,i-1} - P_i - I_i + ET_{a,i}, \qquad 0 \le D_{r,i} \le TAW
+```
+
+**Where:** $AWC_m$ (`AWC_per_m`) — available water per metre of soil, in mm/m;
+$Z_r$ — rooting depth, in m; $p$ limited to 0.1–0.8 and $ET_c$ in mm/day; $D_r$
+— root-zone depletion, in mm. Water beyond field capacity first refills the soil
+below the roots, down to the maximum rooting depth; the rest is the percolation
+DP. With `irrigate=True`, $I = D_r$ whenever $D_r > RAW$. There is no surface
+runoff.
+
+### `water_at_sowing(df, eto, sowing, Kc_before=0.9, AWC=130, p=0.55)` · pt: `agua_na_semeadura`
+The same balance over the 365 days before sowing, with constant $K_c$ and
+$TAW$ = `AWC`, from a full soil. Returns $1 - D_r / AWC$.
+
+### `season_yield(days, df, lat, pathway="C4", ...)` · pt: `produtividade_safra`
+$Y_p$ is the `potential_yield` accumulated from sowing to maturity and $Y_w$
+the `attainable_yield` with ETa and $ET_c$ of each stage:
+
+```math
+Y_w = Y_p \prod_{stages} \left[ 1 - k_y \left( 1 - \frac{ET_a}{ET_c} \right) \right]
+```
+
+### `season_summary(days, ky=1.25)` · pt: `resumo_safra`
+
+```math
+WRSI = \frac{\sum ET_a}{\sum ET_c}, \qquad \frac{Y_a}{Y_m} = 1 - k_y \, (1 - WRSI)
+```
+
+**References:** Allen, R. G. et al. (1998) FAO-56 · Doorenbos, J.; Kassam, A. H.
+(1979) FAO-33 · Frère, M.; Popov, G. F. (1979) FAO Plant Production and
+Protection Paper 17
+
+---
+
+## 15. Weather Data
+
+### `get_nasa_power(lat, lon, start, end, variables=None, cache=True)` · pt: `obter_nasa_power`
+Daily weather of any point of the globe from the NASA POWER service
+(https://power.larc.nasa.gov, community AG), with the symbols and units of this
+library: temperature, humidity, wind and rainfall from MERRA-2, radiation from
+CERES. `df.attrs["elevation"]` is the mean elevation of the grid cell, in m. A
+copy of each answer is kept on the computer.
+
+### `get_nasa_power_hourly(lat, lon, start, end, variables=("T", "RH"), cache=True)` · pt: `obter_nasa_power_horario`
+Hourly data of the same service, in local solar time, from 2001 on.
+
+### `quantile_map(series, reference, months=None)` · pt: `mapear_quantis`
+
+```math
+x_c = F_{obs}^{-1} \left[ F_{grid}(x) \right]
+```
+
+**Where:** $F_{grid}$ and $F_{obs}$ — empirical distributions (101 quantiles) of
+the grid and of the station on the days in which both exist.
+

@@ -43,10 +43,16 @@ from .classificacao_climatica import (
     classificacao_thornthwaite,
     classificacao_thornthwaite_grade,
 )
+from .dados_clima import (
+    mapear_quantis,
+    obter_nasa_power,
+    obter_nasa_power_horario,
+)
 from .energia import boc_saldo, bol_saldo, saldo_radiacao
 from .evapotranspiracao import (
     camargo_maluf_mensal,
     declive_pressao_vapor,
+    eto_diaria,
     eto_penman_monteith_fao56,
     etp_hargreaves_samani,
     etp_priestley_taylor,
@@ -91,6 +97,7 @@ from .radiacao import (
     relacao_n_N,
 )
 from .riscos import (
+    dias_infeccao,
     categoria_itu,
     dias_estresse_calor,
     duracao_molhamento_foliar,
@@ -98,6 +105,13 @@ from .riscos import (
     indice_temperatura_umidade,
     periodo_retorno,
     probabilidade_geada,
+)
+from .safra import (
+    agua_na_semeadura,
+    produtividade_safra,
+    resumo_safra,
+    simular_safra,
+    simular_safras,
 )
 from .temperatura import temp_media_estacao_automatica, temp_media_extremos
 from .umidade import (
@@ -113,7 +127,7 @@ from .umidade import (
     umidade_saturacao,
 )
 
-__version__ = "1.7.0"
+__version__ = "1.8.0"
 
 __all__ = [
     "sind", "cosd", "tand", "acosd",
@@ -129,7 +143,7 @@ __all__ = [
     "saldo_radiacao", "boc_saldo", "bol_saldo",
     "thornthwaite_mensal", "camargo_maluf_mensal", "etp_hargreaves_samani",
     "declive_pressao_vapor", "etp_priestley_taylor", "vento_2m",
-    "eto_penman_monteith_fao56",
+    "eto_penman_monteith_fao56", "eto_diaria",
     "graus_dia", "data_maturacao_fisiologica", "data_semeadura",
     "balanco_hidrico_climatologico", "balanco_hidrico_climatologico_grade",
     "balanco_hidrico_cultura", "balanco_hidrico_sequencial_grade",
@@ -139,9 +153,12 @@ __all__ = [
     "classificacao_holdridge", "classificacao_holdridge_grade",
     "cTn", "cTc", "PPBp", "CIAF", "CR",
     "produtividade_potencial", "produtividade_atingivel",
+    "simular_safra", "simular_safras", "resumo_safra", "produtividade_safra",
+    "agua_na_semeadura",
+    "obter_nasa_power", "obter_nasa_power_horario", "mapear_quantis",
     "parametros_gama", "probabilidade_gama", "chuva_provavel",
     "probabilidade_excedencia", "veranicos", "spi", "spei", "categoria_seca",
-    "probabilidade_geada", "periodo_retorno", "indice_temperatura_umidade",
+    "probabilidade_geada", "periodo_retorno", "dias_infeccao", "indice_temperatura_umidade",
     "categoria_itu", "dias_estresse_calor", "graus_dia_estresse_calor",
     "duracao_molhamento_foliar",
     "mbe", "mae", "rmse", "r_pearson", "d_willmott", "indice_confianca",

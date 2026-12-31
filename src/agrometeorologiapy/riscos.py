@@ -20,6 +20,7 @@ __all__ = [
     "dias_estresse_calor",
     "graus_dia_estresse_calor",
     "duracao_molhamento_foliar",
+    "dias_infeccao",
 ]
 
 
@@ -223,4 +224,40 @@ duracao_molhamento_foliar = _traduzir(
     >>> UR = [95, 96, 97, 93, 88, 75, 62, 55, 58, 70, 84, 91]
     >>> duracao_molhamento_foliar(UR, intervalo=2)
     10.0
+    """)
+
+
+dias_infeccao = _traduzir(
+    _en.infection_days, "dias_infeccao",
+    {'UR': 'RH', 'limiar': 'threshold', 'horas_min': 'min_hours', 'faixa_T': 'T_range', 'hora_inicio': 'start_hour'},
+    colunas_saida={'LWD': 'DPM', 'T_wet': 'T_molhado', 'favourable': 'favoravel'},
+    doc="""
+    Dias favoráveis à infecção das folhas por um fungo, a partir de dados
+    horários: molhamento de pelo menos `horas_min` com temperatura média
+    dentro de `faixa_T` enquanto a folha está molhada.
+
+    Os valores padrão descrevem a ferrugem-asiática da soja.
+
+    Parâmetros
+    ----------
+    T, UR : pandas.Series
+        Temperatura (°C) e umidade relativa do ar (%) horárias, com o mesmo
+        DatetimeIndex.
+    limiar : float, opcional
+        Umidade relativa a partir da qual a folha é considerada molhada, em
+        %. Padrão 90 (ver `duracao_molhamento_foliar`).
+    horas_min : float, opcional
+        Menor duração do molhamento para haver infecção, em horas.
+    faixa_T : tupla, opcional
+        Menor e maior temperatura favorável, em °C.
+    hora_inicio : int, opcional
+        Hora em que o dia começa, de 0 a 23. Com o padrão, 12, o dia vai do
+        meio-dia da véspera ao meio-dia, e uma noite úmida não é dividida à
+        meia-noite.
+
+    Retorna
+    -------
+    df : pandas.DataFrame
+        Uma linha por dia: DPM (h), T_molhado (temperatura média das horas
+        molhadas, °C; NaN em dia seco) e favoravel (bool).
     """)

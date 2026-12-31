@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.8.0] - 2026-12-31
+
+### Adicionado
+- **`obter_nasa_power`** (`get_nasa_power`): clima diário de qualquer ponto do
+  globo pelo NASA POWER, com cópia local e sem dependências novas.
+- **`eto_diaria`** (`daily_eto`): ETo de Penman-Monteith FAO-56 direto de uma
+  tabela de clima diário, pelo ponto de orvalho ou pela umidade relativa média.
+- **`simular_safra`** (`simulate_season`) e **`simular_safras`**
+  (`simulate_seasons`): balanço hídrico diário da semeadura à maturação
+  (FAO-56), com fases pelo tempo térmico, crescimento das raízes e irrigação.
+- **`agua_na_semeadura`** (`water_at_sowing`): fração da água disponível no
+  solo na semeadura, pelo balanço do ano anterior.
+- **`resumo_safra`** (`season_summary`): totais, ISNA e produtividade relativa
+  (FAO-33) da safra.
+- **`produtividade_safra`** (`season_yield`): produtividade potencial e limitada
+  pela água de uma safra simulada (Zona Agroecológica da FAO).
+- **`obter_nasa_power_horario`** (`get_nasa_power_hourly`): dados horários, em
+  hora solar local.
+- **`mapear_quantis`** (`quantile_map`): correção de uma série de grade pelos
+  quantis de uma estação.
+- **`dias_infeccao`** (`infection_days`): dias favoráveis à infecção das folhas,
+  pelo molhamento e pela temperatura (padrão: ferrugem-asiática da soja).
+
 ## [1.7.0] - 2026-12-29
 
 ### Adicionado

@@ -38,6 +38,8 @@ fundamentos e aplicações práticas*, ESALQ/USP, complementado por Allen et al.
 - [11. Precipitação e Seca](#11-precipitação-e-seca)
 - [12. Riscos Agroclimáticos](#12-riscos-agroclimáticos)
 - [13. Avaliação de Modelos](#13-avaliação-de-modelos)
+- [14. Safra](#14-safra)
+- [15. Dados Climáticos](#15-dados-climáticos)
 
 ---
 
@@ -678,6 +680,12 @@ ETo = \frac{0{,}408 \, \Delta (R_n - G) + \gamma \cdot \frac{900}{T_{med}+273} \
 - $e_a$ (`ea`) — pressão parcial (atual) de vapor d'água, em kPa
 - $\Delta$ (`Delta`) — declive da curva de pressão de saturação de vapor, em kPa/°C
 - $\gamma$ (`gamma`) — constante psicrométrica, em kPa/°C
+
+### `eto_diaria(df, lat, A)`
+A equação acima, para uma tabela de clima diário (Tmax, Tmin, To, u2, Qg), com
+$T_{med} = (T_{max} + T_{min})/2$, $e_s$ como média de $e_s(T_{max})$ e
+$e_s(T_{min})$, $e_a = e_s(T_o)$, albedo 0,23, radiação de céu claro pela
+altitude (eq. 37) e $G = 0$. Sem To, $e_a = e_s \, UR/100$ (eq. 19).
 
 ---
 
@@ -1513,6 +1521,10 @@ DPM = \Delta t \sum_i [UR_i \ge UR_{limiar}]
 
 **Onde:** $\Delta t$ — `intervalo` entre observações, em horas.
 
+### `dias_infeccao(T, UR, limiar=90.0, horas_min=6, faixa_T=(15, 28), hora_inicio=12)`
+Um dia é favorável à infecção se DPM $\ge$ `horas_min` e a temperatura média das
+horas molhadas está em `faixa_T`. O dia começa em `hora_inicio` da véspera.
+
 **Referências:** NRC (1971) *A guide to environmental research on animals* ·
 LCI (1970) *Patterns of transit losses*, Livestock Conservation Institute ·
 Sentelhas, P. C. et al. (2008) *Agric. For. Meteorol.* 148:392–400
@@ -1569,3 +1581,79 @@ P. C. (1997) *Rev. Bras. Agrometeorol.* 5:89–97 · Gupta, H. V. et al. (2009)
 *J. Hydrol.* 377:80–91 · Kling, H.; Fuchs, M.; Paulin, M. (2012) *J. Hydrol.*
 424–425:264–277 · Knoben, W. J. M.; Freer, J. E.; Woods, R. A. (2019)
 *Hydrol. Earth Syst. Sci.* 23:4323–4331
+
+---
+
+## 14. Safra
+
+### `simular_safra(df, eto, semeadura, CT=1500, Tb=10, ...)` · `simular_safras(df, eto, semeadura, anos, ...)`
+Balanço diário da depleção na zona radicular, da semeadura à maturação (FAO-56,
+cap. 8). A maturação é o dia em que os graus-dia (`graus_dia`) atingem `CT`; as
+fases terminam nas frações `fim_fases` de `CT`. O $K_c$ é constante nas fases
+inicial e média e linear entre elas; as raízes se aprofundam linearmente no
+tempo térmico até o início da fase média.
+
+```math
+CAD = CAD_m \, Z_r, \qquad AFD = p \, CAD, \qquad p = p_{tab} + 0{,}04 \, (5 - ET_c)
+```
+
+```math
+K_s = \begin{cases} 1 & D_r \le AFD \\ \dfrac{CAD - D_r}{CAD - AFD} & D_r > AFD \end{cases}, \qquad ETR = K_s \, K_c \, ET_o
+```
+
+```math
+D_{r,i} = D_{r,i-1} - Chuva_i - Irrig_i + ETR_i, \qquad 0 \le D_{r,i} \le CAD
+```
+
+**Onde:** $CAD_m$ (`CAD_por_m`) — água disponível por metro de solo, em mm/m;
+$Z_r$ — profundidade das raízes, em m; $p$ limitado a 0,1–0,8 e $ET_c$ em
+mm/dia; $D_r$ — depleção na zona radicular, em mm. A água acima da capacidade de
+campo abastece primeiro o solo abaixo das raízes, até a profundidade máxima; o
+resto é a percolação DP. Com `irrigar=True`, a irrigação é igual a $D_r$ sempre
+que $D_r > AFD$. Não há escoamento superficial.
+
+### `agua_na_semeadura(df, eto, semeadura, Kc_antes=0.9, CAD=130, p=0.55)`
+O mesmo balanço nos 365 dias anteriores à semeadura, com $K_c$ e $CAD$
+constantes, a partir do solo cheio. Retorna $1 - D_r / CAD$.
+
+### `produtividade_safra(dias, df, lat, rota="C4", ...)`
+$Y_p$ é a `produtividade_potencial` acumulada da semeadura à maturação e
+$Y_w$, a `produtividade_atingivel` com ETR e $ET_c$ de cada fase:
+
+```math
+Y_w = Y_p \prod_{fases} \left[ 1 - k_y \left( 1 - \frac{ETR}{ET_c} \right) \right]
+```
+
+### `resumo_safra(dias, ky=1.25)`
+
+```math
+ISNA = \frac{\sum ETR}{\sum ET_c}, \qquad \frac{Y_a}{Y_m} = 1 - k_y \, (1 - ISNA)
+```
+
+**Referências:** Allen, R. G. et al. (1998) FAO-56 · Doorenbos, J.; Kassam, A. H.
+(1979) FAO-33 · Frère, M.; Popov, G. F. (1979) FAO Plant Production and
+Protection Paper 17
+
+---
+
+## 15. Dados Climáticos
+
+### `obter_nasa_power(lat, lon, inicio, fim, variaveis=None, cache=True)`
+Clima diário de qualquer ponto do globo pelo serviço NASA POWER
+(https://power.larc.nasa.gov, comunidade AG), com os símbolos e unidades desta
+biblioteca: temperatura, umidade, vento e chuva do MERRA-2 e radiação do CERES.
+`df.attrs["altitude"]` é a altitude média da célula da grade, em m. Uma cópia de
+cada resposta fica guardada no computador.
+
+### `obter_nasa_power_horario(lat, lon, inicio, fim, variaveis=("T", "UR"), cache=True)`
+Dados horários do mesmo serviço, em hora solar local, a partir de 2001.
+
+### `mapear_quantis(serie, referencia, meses=None)`
+
+```math
+x_c = F_{obs}^{-1} \left[ F_{grade}(x) \right]
+```
+
+**Onde:** $F_{grade}$ e $F_{obs}$ — distribuições empíricas (101 quantis) da
+grade e da estação nos dias em que as duas existem.
+
