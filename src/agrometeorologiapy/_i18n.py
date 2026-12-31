@@ -35,7 +35,7 @@ def _renomear_colunas(obj, mapa):
 
 
 def traduzir(func, nome, parametros=None, *, modulo, doc=None, valores=None,
-             colunas_entrada=None, colunas_saida=None, fixos=None, pos=None):
+             colunas_entrada=None, colunas_saida=None, fixos=None, pre=None, pos=None):
     """
     Builds the Portuguese wrapper of the English function `func`.
 
@@ -67,6 +67,10 @@ def traduzir(func, nome, parametros=None, *, modulo, doc=None, valores=None,
         {English parameter name: value} always passed to `func` and hidden
         from the Portuguese signature (e.g. ``{'verbose': False}``, when the
         Portuguese layer prints its own messages).
+    pre : callable, optional
+        ``pre(kwargs_en)`` applied to the translated arguments before the call;
+        its return value replaces them. Used for what the maps above cannot
+        do, such as translating text values inside a DataFrame or a list.
     pos : callable, optional
         ``pos(result, kwargs_en)`` applied to the (already translated)
         result; its return value is returned. Used for what a column map
@@ -104,6 +108,8 @@ def traduzir(func, nome, parametros=None, *, modulo, doc=None, valores=None,
                 valor = _renomear_colunas(valor, colunas_entrada)
             kwargs_en[nome_en] = valor
         kwargs_en.update(fixos)
+        if pre is not None:
+            kwargs_en = pre(kwargs_en)
         resultado = func(**kwargs_en)
         if colunas_saida:
             if isinstance(resultado, tuple):

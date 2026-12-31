@@ -107,6 +107,7 @@ Rnl é positivo e Rn = Rns − Rnl. A docstring em inglês deixa isso explícito
 | `etp_priestley_taylor(Rn, G, Delta, gamma, alfa=1.26)` | `pet_priestley_taylor(Rn, G, Delta, gamma, alpha=1.26)` | alfa → alpha | Priestley-Taylor (1972) |
 | `vento_2m(uz, z)` | `wind_speed_2m(uz, z)` | — | wind speed at 2 m, u2 (eq. 47) |
 | `eto_penman_monteith_fao56(Rn, G, Tmed, u2, es, ea, Delta, gamma)` | `eto_penman_monteith(Rn, G, Tmean, u2, es, ea, Delta, gamma)` | Tmed → Tmean | FAO Penman-Monteith, ETo (eq. 6) |
+| `eto_diaria(df, lat, A)` | `daily_eto(df, lat, z)` | A → z; colunas To → Tdew, UR → RH, Qg → Rs | daily ETo from a weather table (eqs. 6 to 40) |
 
 ## Graus-dia — `grau_dias` → `en.degree_days` ✅
 
@@ -242,6 +243,7 @@ water-limited yield, Yw; por isso PA → Yw, e não Ya.
 | `dias_estresse_calor(Tmax, Tcrit)` | `heat_stress_days(Tmax, Tcrit)` | — | heat stress days |
 | `graus_dia_estresse_calor(Tmax, Tcrit)` | `heat_stress_degree_days(Tmax, Tcrit)` | — | heat stress degree days |
 | `duracao_molhamento_foliar(UR, limiar=90.0, intervalo=1.0)` | `leaf_wetness_duration(RH, threshold=90.0, interval=1.0)` | intervalo → interval | leaf wetness duration, NHRH (Sentelhas et al., 2008) |
+| `dias_infeccao(T, UR, limiar=90.0, horas_min=6, faixa_T=(15, 28), hora_inicio=12)` | `infection_days(T, RH, threshold=90.0, min_hours=6, T_range=(15, 28), start_hour=12)` | horas_min → min_hours, faixa_T → T_range, hora_inicio → start_hour; colunas DPM → LWD, T_molhado → T_wet, favoravel → favourable | infection-favourable days |
 
 ## Avaliação de modelos — `avaliacao_modelos` → `en.model_evaluation` ✅
 
@@ -260,3 +262,21 @@ estimados). As siglas das estatísticas são as internacionais nas duas APIs.
 | `nse(obs, est)` | `nse(obs, pred)` | Nash-Sutcliffe efficiency |
 | `kge(obs, est, versao=2009)` | `kge(obs, pred, version=2009)` | Kling-Gupta efficiency (2009; 2012) |
 | `avaliar_modelo(obs, est)` | `evaluate_model(obs, pred)` | chaves iguais: n, MBE, MAE, RMSE, r, d, c, NSE, KGE |
+
+## Safra — `safra` → `en.crop_season` ✅
+
+| Português | Inglês | Parâmetros / colunas | Termo |
+|---|---|---|---|
+| `simular_safra(df, eto, semeadura, CT=1500, Tb=10, Tu=None, Kc=(0.30, 1.20, 0.60), fim_fases=(0.20, 0.47, 0.80, 1.0), CAD_por_m=130, prof_raiz=(0.15, 1.0), p=0.55, agua=1.0, irrigar=False, dias_max=250, parcial=False)` | `simulate_season(df, eto, sowing, TT=1500, Tb=10, Tu=None, Kc=(0.30, 1.20, 0.60), stage_ends=(0.20, 0.47, 0.80, 1.0), AWC_per_m=130, root_depth=(0.15, 1.0), p=0.55, water=1.0, irrigate=False, max_days=250, partial=False)` | semeadura → sowing, CT → TT, fim_fases → stage_ends, CAD_por_m → AWC_per_m, prof_raiz → root_depth, agua → water, irrigar → irrigate, dias_max → max_days, parcial → partial; colunas fase → stage, GD → GDD, ETR → ETa, CAD → TAW, AFD → RAW, Chuva → P, Irrig → I; fases traduzidas (`FASES`) | root-zone depletion balance (FAO-56, chap. 8) |
+| `simular_safras(df, eto, semeadura, anos, cultura=None, agua=None, Kc_antes=0.9, irrigar=False)` | `simulate_seasons(df, eto, sowing, years, crop=None, water=None, Kc_before=0.9, irrigate=False)` | anos → years, cultura → crop, Kc_antes → Kc_before | — |
+| `resumo_safra(dias, ky=1.25)` | `season_summary(days, ky=1.25)` | dias → days; chaves n_irrigacoes → n_irrigations, ISNA → WRSI, ISNA_inicial → WRSI_ini, ISNA_media → WRSI_mid, produtividade_relativa → relative_yield | WRSI (Frère & Popov, 1979); relative yield (FAO-33) |
+| `produtividade_safra(dias, df, lat, rota='C4', IAF=5.0, Cc=0.45, U=13.0, ky=(0.4, 0.4, 1.5, 0.5))` | `season_yield(days, df, lat, pathway='C4', LAI=5.0, HI=0.45, moisture=13.0, ky=(0.4, 0.4, 1.5, 0.5))` | rota → pathway, IAF → LAI, Cc → HI, U → moisture | potential (Yp) and water-limited (Yw) yield |
+| `agua_na_semeadura(df, eto, semeadura, Kc_antes=0.9, CAD=130, p=0.55)` | `water_at_sowing(df, eto, sowing, Kc_before=0.9, AWC=130, p=0.55)` | CAD → AWC | initial soil water |
+
+## Dados climáticos — `dados_clima` → `en.weather_data` ✅
+
+| Português | Inglês | Parâmetros / colunas | Termo |
+|---|---|---|---|
+| `obter_nasa_power(lat, lon, inicio, fim, variaveis=None, cache=True)` | `get_nasa_power(lat, lon, start, end, variables=None, cache=True)` | inicio → start, fim → end, variaveis → variables; colunas Tmed → Tmean, To → Tdew, UR → RH, Chuva → P, Qg → Rs, Qg_cs → Rso, OL_desc → Rl_down, Qo → Ra; attrs altitude → elevation, fonte → source, baixado_em → downloaded | NASA POWER, daily, community AG |
+| `obter_nasa_power_horario(lat, lon, inicio, fim, variaveis=('T', 'UR'), cache=True)` | `get_nasa_power_hourly(lat, lon, start, end, variables=('T', 'RH'), cache=True)` | como `obter_nasa_power` | NASA POWER, hourly, local solar time |
+| `mapear_quantis(serie, referencia, meses=None)` | `quantile_map(series, reference, months=None)` | serie → series, referencia → reference, meses → months | empirical quantile mapping |

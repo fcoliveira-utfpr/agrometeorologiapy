@@ -50,6 +50,7 @@ from .energy import (
     net_shortwave_radiation,
 )
 from .evapotranspiration import (
+    daily_eto,
     eto_penman_monteith,
     pet_camargo,
     pet_hargreaves_samani,
@@ -100,6 +101,7 @@ from .precipitation import (
     spi,
 )
 from .climate_risk import (
+    infection_days,
     frost_probability,
     heat_stress_days,
     heat_stress_degree_days,
@@ -107,6 +109,18 @@ from .climate_risk import (
     return_period,
     temperature_humidity_index,
     thi_category,
+)
+from .crop_season import (
+    season_summary,
+    season_yield,
+    simulate_season,
+    simulate_seasons,
+    water_at_sowing,
+)
+from .weather_data import (
+    get_nasa_power,
+    get_nasa_power_hourly,
+    quantile_map,
 )
 from .model_evaluation import (
     confidence_index,
@@ -165,6 +179,7 @@ __all__ = [
     "pet_priestley_taylor",
     "wind_speed_2m",
     "eto_penman_monteith",
+    "daily_eto",
     # degree_days
     "growing_degree_days",
     "maturity_date",
@@ -191,6 +206,16 @@ __all__ = [
     "respiration_correction",
     "potential_yield",
     "attainable_yield",
+    # crop_season
+    "simulate_season",
+    "simulate_seasons",
+    "season_summary",
+    "season_yield",
+    "water_at_sowing",
+    # weather_data
+    "get_nasa_power",
+    "get_nasa_power_hourly",
+    "quantile_map",
     # precipitation
     "gamma_parameters",
     "gamma_probability",
@@ -208,6 +233,7 @@ __all__ = [
     "heat_stress_days",
     "heat_stress_degree_days",
     "leaf_wetness_duration",
+    "infection_days",
     # model_evaluation
     "mbe",
     "mae",

@@ -10,6 +10,7 @@ threshold (Sentelhas et al., 2008).
 from statistics import NormalDist
 
 import numpy as np
+import pandas as pd
 
 __all__ = [
     "frost_probability",
@@ -19,6 +20,7 @@ __all__ = [
     "heat_stress_days",
     "heat_stress_degree_days",
     "leaf_wetness_duration",
+    "infection_days",
 ]
 
 # Livestock Conservation Institute (1970): (lower bound, class).
@@ -243,3 +245,49 @@ def leaf_wetness_duration(RH, threshold=90.0, interval=1.0):
     """
     LWD = np.sum(np.asarray(RH, dtype=float) >= threshold, axis=0) * float(interval)
     return float(LWD) if np.ndim(LWD) == 0 else LWD
+
+
+def infection_days(T, RH, threshold=90.0, min_hours=6, T_range=(15, 28), start_hour=12):
+    """
+    Days favourable to the infection of leaves by a fungus, from hourly data:
+    a wet period of at least `min_hours` with a mean temperature inside
+    `T_range` while the leaf is wet.
+
+    The default values describe Asian soybean rust.
+
+    Parameters
+    ----------
+    T, RH : pandas.Series
+        Hourly air temperature (°C) and relative humidity (%), with the same
+        DatetimeIndex.
+    threshold : float, optional
+        Relative humidity from which the leaf is taken as wet, in %.
+        Default 90 (see `leaf_wetness_duration`).
+    min_hours : float, optional
+        Shortest wetness duration for infection, in hours.
+    T_range : tuple, optional
+        Lowest and highest favourable temperature, in °C.
+    start_hour : int, optional
+        Hour at which a day starts, 0 to 23. With the default, 12, a day
+        goes from noon of the day before to noon, so that a wet night is not
+        cut in two at midnight.
+
+    Returns
+    -------
+    df : pandas.DataFrame
+        One row per day: LWD (h), T_wet (mean temperature of the wet hours,
+        °C; NaN on a dry day) and favourable (bool).
+
+    Examples
+    --------
+    >>> time = pd.date_range("2021-01-01 12:00", periods=24, freq="60min")
+    >>> RH = pd.Series([70.0] * 8 + [95.0] * 10 + [80.0] * 6, index=time)
+    >>> day = infection_days(pd.Series(22.0, index=time), RH)
+    >>> len(day), day["LWD"].iloc[0], bool(day["favourable"].iloc[0])
+    (1, 10, True)
+    """
+    day = (RH.index + pd.Timedelta(hours=(24 - start_hour) % 24)).floor("D")
+    wet = RH >= threshold
+    df = pd.DataFrame({"LWD": wet.groupby(day).sum(), "T_wet": T.where(wet).groupby(day).mean()})
+    df["favourable"] = (df["LWD"] >= min_hours) & df["T_wet"].between(*T_range)
+    return df
