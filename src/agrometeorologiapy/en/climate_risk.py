@@ -283,7 +283,7 @@ def infection_days(T, RH, threshold=90.0, min_hours=6, T_range=(15, 28), start_h
     >>> time = pd.date_range("2021-01-01 12:00", periods=24, freq="60min")
     >>> RH = pd.Series([70.0] * 8 + [95.0] * 10 + [80.0] * 6, index=time)
     >>> day = infection_days(pd.Series(22.0, index=time), RH)
-    >>> len(day), day["LWD"].iloc[0], bool(day["favourable"].iloc[0])
+    >>> len(day), int(day["LWD"].iloc[0]), bool(day["favourable"].iloc[0])
     (1, 10, True)
     """
     day = (RH.index + pd.Timedelta(hours=(24 - start_hour) % 24)).floor("D")
