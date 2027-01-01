@@ -102,9 +102,10 @@ languages, which, to our knowledge, no other package in the field does.
 # Software design
 
 The package is organized in two layers. The core, `agrometeorologiapy.en`,
-contains nine modules (radiation, temperature, humidity, energy,
-evapotranspiration, degree days, water balance, climate classification and
-crop yield) written with NumPy and pandas. Functions accept scalars, NumPy
+contains fourteen modules (radiation, temperature, humidity, energy,
+evapotranspiration, degree days, water balance, climate classification,
+crop yield, precipitation, climate risk, model evaluation, crop season and
+weather data) written with NumPy and pandas. Functions accept scalars, NumPy
 arrays or pandas Series where the formula allows, and the climate
 classifications and the climatic water balance have `_grid` versions that
 take arrays of shape `(12, ...)`, so that every pixel of a raster with the
@@ -118,7 +119,7 @@ arguments, calls the English function and translates the result back
 (column names, dictionary keys, text descriptions and printed messages).
 This keeps a single implementation, while `help()`, signatures and
 documentation are native in each language. Automated tests check that the
-two APIs have a one-to-one correspondence of 59 functions with matching
+two APIs have a one-to-one correspondence of 94 functions with matching
 signatures, and the Portuguese API was verified call by call against the
 results of the release that preceded the English core.
 
